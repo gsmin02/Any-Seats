@@ -1,7 +1,10 @@
 """테스트 도우미: 손으로 움직이는 시각 공급원과 기본 정책."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
+
+from fastapi.testclient import TestClient
 
 from app.domain.policy import Policy
 
@@ -24,6 +27,25 @@ DEFAULT_POLICY = Policy(
 def kst(year: int, month: int, day: int, hour: int, minute: int = 0, second: int = 0):
     """테스트 기대값을 서울 시각 리터럴로 쓰기 위한 도우미."""
     return datetime(year, month, day, hour, minute, second, tzinfo=SEOUL)
+
+
+def set_seat_status(db, available: set[str], observed_at: datetime) -> None:
+    """available에 든 좌석만 비어 있고 나머지는 사용 중인 현황을 직접 기록한다."""
+    db.execute(
+        """
+        INSERT INTO seat_status (seat_id, occupied, observed_at)
+        SELECT id, NOT (seat_no = ANY (%s)), %s FROM seats
+        ON CONFLICT (seat_id) DO UPDATE
+        SET occupied = EXCLUDED.occupied, observed_at = EXCLUDED.observed_at
+        """,
+        (sorted(available), observed_at),
+    )
+
+
+@dataclass
+class ApiHarness:
+    client: TestClient
+    time: "FakeTime"
 
 
 class FakeTime:

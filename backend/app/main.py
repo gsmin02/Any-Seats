@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI
 from psycopg_pool import ConnectionPool
 
-from app.api import opening_hours
+from app.api import opening_hours, seats
 from app.background import run_periodically
 from app.clock import Clock, load_demo_offset
 from app.config import Settings
@@ -66,4 +66,5 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         return {"status": "ok", "server_now": now, "demo_mode": settings.demo_mode}
 
     app.include_router(opening_hours.router)
+    app.include_router(seats.router)
     return app
