@@ -1,0 +1,27 @@
+# 비밀값: .env는 커밋하지 않고 .env.example만 커밋합니다.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# 편집기·운영체제
+.DS_Store
+.idea/
+.vscode/
+*.swp
