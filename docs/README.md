@@ -35,7 +35,7 @@ AI 없이도 "빈자리 조회 → '배정 완료' → 알림 → '연장 완료
 
 ### 데이터와 시각
 
-- [ ] PostgreSQL 초기화 SQL: 7개 테이블, 회원별 활성 이용 1건 부분 UNIQUE, 시험기간 EXCLUDE(tstzrange), 알림 event_key UNIQUE, 시연 좌석 80석(A~C존, 창가·콘센트·칸막이) 시드
+- [x] PostgreSQL 초기화 SQL: 7개 테이블, 회원별 활성 이용 1건 부분 UNIQUE, 시험기간 EXCLUDE(tstzrange), 알림 event_key UNIQUE, 시연 좌석 80석(A~C존, 창가·콘센트·칸막이) 시드
 - [ ] 읽기 전용 DB 계정: STEP 2 조회 도구용, 필요한 뷰만 SELECT
 - [ ] 공통 시계: 서버 Clock 하나로 시각 판단, DEMO_MODE 오프셋, SQL now() 미사용, 응답의 server_now
 - [ ] 운영 시간 계산: 평시 07:00~22:00과 첫 폐관 시각(시험기간 구간을 합칠 자리 포함), GET /opening-hours
