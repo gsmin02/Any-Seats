@@ -26,3 +26,4 @@
 | [0019](0019-repository-workflow.md) | 저장소 운영 방식 | 채택됨 |
 | [0020](0020-public-repository-protection.md) | 공개 저장소 보호 | 채택됨 |
 | [0021](0021-runtime-compose.md) | 런타임과 Compose 구성 | 채택됨 |
+| [0022](0022-backend-tooling.md) | 백엔드 개발 도구 | 채택됨 |
