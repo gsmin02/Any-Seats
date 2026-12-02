@@ -1,0 +1,187 @@
+"""이용 기록 저장과 만료 정리(ADR 0006·0008).
+
+종료 시각이 지난 활성 기록은 정리 작업(tick)을 기다리지 않고 조회·판정 때도 끝낸다.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+import psycopg
+from psycopg import errors
+
+from app.domain.opening_hours import first_closing
+from app.domain.policy import load_policy
+from app.domain.usage_rules import UsagePlan, plan_usage
+from app.errors import NotFound, RuleViolation
+from app.services.calendar import load_exam_periods
+from app.services.notifications import add_notification, hm
+
+_USAGE_SELECT = """
+    SELECT u.id, u.member_id, s.seat_no, u.status, u.started_at, u.ends_at,
+           u.checkin_deadline, u.extension_count, u.ended_at, u.end_reason
+    FROM usages u JOIN seats s ON s.id = u.seat_id
+"""
+
+_ENDED_MESSAGES = {
+    "EXPIRED": (
+        "이용 시간이 끝났습니다",
+        "{seat_no} 좌석 이용 시간이 {end}에 끝났습니다. 학교 앱에서도 퇴실을 확인해 주세요.",
+    ),
+    "CLOSED": (
+        "폐관으로 이용이 끝났습니다",
+        "폐관 시각 {end}에 {seat_no} 좌석 이용 기록을 끝냈습니다.",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Usage:
+    id: int
+    member_id: int
+    seat_no: str
+    status: str
+    started_at: datetime
+    ends_at: datetime
+    checkin_deadline: datetime
+    extension_count: int
+    ended_at: datetime | None
+    end_reason: str | None
+
+
+def upsert_member(conn: psycopg.Connection, student_no: str, name: str, now: datetime) -> int:
+    """학번으로 회원을 찾고 없으면 만든다. 이름은 마지막 입력으로 바꾼다."""
+    row = conn.execute(
+        """
+        INSERT INTO members (student_no, name, created_at) VALUES (%s, %s, %s)
+        ON CONFLICT (student_no) DO UPDATE SET name = EXCLUDED.name
+        RETURNING id
+        """,
+        (student_no, name, now),
+    ).fetchone()
+    return row["id"]
+
+
+def find_member_id(conn: psycopg.Connection, student_no: str) -> int | None:
+    row = conn.execute("SELECT id FROM members WHERE student_no = %s", (student_no,)).fetchone()
+    return row["id"] if row else None
+
+
+def get_usage(conn: psycopg.Connection, usage_id: int) -> Usage | None:
+    row = conn.execute(_USAGE_SELECT + "WHERE u.id = %s", (usage_id,)).fetchone()
+    return Usage(**row) if row else None
+
+
+def active_usage(conn: psycopg.Connection, member_id: int) -> Usage | None:
+    row = conn.execute(
+        _USAGE_SELECT + "WHERE u.member_id = %s AND u.status = 'ACTIVE'", (member_id,)
+    ).fetchone()
+    return Usage(**row) if row else None
+
+
+def _started_body(seat_no: str, plan: UsagePlan) -> str:
+    shortened = " 폐관 시각에 맞춰 이용 시간이 짧아졌습니다." if plan.shortened else ""
+    return (
+        f"{seat_no} 좌석을 {hm(plan.ends_at)}까지 이용합니다.{shortened} "
+        f"학교 앱에서 {hm(plan.checkin_deadline)}까지 입실 확인을 해 주세요."
+    )
+
+
+def start_usage(conn: psycopg.Connection, member_id: int, seat_no: str, now: datetime) -> Usage:
+    """'배정 완료' 기록. 회원별 활성 기록 1건은 부분 UNIQUE 인덱스가 마지막으로 막는다."""
+    seat = conn.execute("SELECT id, enabled FROM seats WHERE seat_no = %s", (seat_no,)).fetchone()
+    if seat is None:
+        raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
+    if not seat["enabled"]:
+        raise RuleViolation("SEAT_DISABLED", f"{seat_no} 좌석은 사용 중지 상태입니다.")
+    plan = plan_usage(now, load_policy(conn), load_exam_periods(conn, now))
+    try:
+        usage_id = conn.execute(
+            """
+            INSERT INTO usages
+                (member_id, seat_id, started_at, ends_at, checkin_deadline, created_at, updated_at)
+            VALUES (%(member_id)s, %(seat_id)s, %(now)s, %(ends_at)s, %(deadline)s,
+                    %(now)s, %(now)s)
+            RETURNING id
+            """,
+            {
+                "member_id": member_id,
+                "seat_id": seat["id"],
+                "now": now,
+                "ends_at": plan.ends_at,
+                "deadline": plan.checkin_deadline,
+            },
+        ).fetchone()["id"]
+    except errors.UniqueViolation as exc:
+        if exc.diag.constraint_name != "usages_one_active_per_member":
+            raise
+        raise RuleViolation(
+            "ACTIVE_USAGE_EXISTS",
+            "이미 이용 중인 기록이 있습니다. 이전 좌석을 '반납 완료'한 뒤 다시 등록해 주세요.",
+        ) from None
+    add_notification(
+        conn,
+        member_id=member_id,
+        usage_id=usage_id,
+        kind="usage_started",
+        title="배정 완료를 기록했습니다",
+        body=_started_body(seat_no, plan),
+        event_key=f"usage:{usage_id}:started",
+        now=now,
+    )
+    return get_usage(conn, usage_id)
+
+
+def end_due_usages(conn: psycopg.Connection, now: datetime, *, member_id: int | None = None) -> int:
+    """종료 시각이 지난 활성 기록을 그 종료 시각으로 끝내고, 끝낸 건수를 돌려준다.
+
+    종료 시각에 도서관이 닫혀 있으면 폐관 종료(CLOSED), 아니면 만료(EXPIRED)다.
+    member_id를 주면 그 회원의 기록만 본다.
+    """
+    due = conn.execute(
+        """
+        SELECT id, ends_at FROM usages
+        WHERE status = 'ACTIVE' AND ends_at <= %(now)s
+          AND (%(member_id)s::bigint IS NULL OR member_id = %(member_id)s)
+        """,
+        {"now": now, "member_id": member_id},
+    ).fetchall()
+    if not due:
+        return 0
+    policy = load_policy(conn)
+    exams = load_exam_periods(conn, min(row["ends_at"] for row in due))
+    reasons = [
+        "CLOSED" if first_closing(row["ends_at"], policy, exams) is None else "EXPIRED"
+        for row in due
+    ]
+    # 그 사이 다른 요청이 끝냈거나 종료 시각을 바꾼 기록은 건드리지 않는다.
+    ended = conn.execute(
+        """
+        UPDATE usages u
+        SET status = 'ENDED', ended_at = u.ends_at, end_reason = x.reason, updated_at = %(now)s
+        FROM unnest(%(ids)s::bigint[], %(ends)s::timestamptz[], %(reasons)s::text[])
+                 AS x (id, ends_at, reason),
+             seats s
+        WHERE u.id = x.id AND u.status = 'ACTIVE' AND u.ends_at = x.ends_at
+          AND s.id = u.seat_id
+        RETURNING u.id, u.member_id, u.ends_at, u.end_reason, s.seat_no
+        """,
+        {
+            "now": now,
+            "ids": [row["id"] for row in due],
+            "ends": [row["ends_at"] for row in due],
+            "reasons": reasons,
+        },
+    ).fetchall()
+    for row in ended:
+        title, body = _ENDED_MESSAGES[row["end_reason"]]
+        add_notification(
+            conn,
+            member_id=row["member_id"],
+            usage_id=row["id"],
+            kind="usage_ended",
+            title=title,
+            body=body.format(seat_no=row["seat_no"], end=hm(row["ends_at"])),
+            event_key=f"usage:{row['id']}:ended",
+            now=now,
+        )
+    return len(ended)
