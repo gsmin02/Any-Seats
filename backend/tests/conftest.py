@@ -47,6 +47,7 @@ def db(database_url):
     """테스트마다 시드 직후 상태로 되돌린 연결(autocommit)."""
     with psycopg.connect(database_url, autocommit=True, row_factory=dict_row) as conn:
         conn.execute(f"TRUNCATE {MUTABLE_TABLES} RESTART IDENTITY CASCADE")
+        conn.execute("UPDATE seats SET enabled = true")
         conn.execute("DELETE FROM library_settings")
         conn.execute("INSERT INTO library_settings DEFAULT VALUES")
         yield conn
