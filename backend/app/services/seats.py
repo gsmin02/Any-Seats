@@ -57,6 +57,26 @@ def load_seats(conn: psycopg.Connection) -> list[SeatState]:
     ]
 
 
+def find_available(
+    seats: list[SeatState],
+    *,
+    window: bool | None,
+    outlet: bool | None,
+    partition: bool | None,
+) -> list[SeatState]:
+    """조건에 맞는 빈자리(좌석 번호 순).
+
+    조건이 None이면 따지지 않고, False면 그 속성이 없어야 한다.
+    """
+    wanted = {"window": window, "outlet": outlet, "partition": partition}
+    return [
+        seat
+        for seat in seats
+        if seat.available
+        and all(value is None or getattr(seat, name) == value for name, value in wanted.items())
+    ]
+
+
 def status_updated_at(seats: list[SeatState]) -> datetime | None:
     """가장 오래된 갱신 시각. 한 좌석이라도 현황이 없으면 None."""
     observed = [seat.observed_at for seat in seats]

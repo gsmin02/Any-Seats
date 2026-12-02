@@ -99,3 +99,13 @@ def refresh_seat_status(pool: ConnectionPool, provider: SeatStatusProvider, now:
 def is_stale(observed_at: datetime | None, now: datetime) -> bool:
     """갱신한 지 60초가 넘었거나 한 번도 읽지 못한 현황."""
     return observed_at is None or now - observed_at > STALE_AFTER
+
+
+def stale_warning(observed_at: datetime | None, now: datetime) -> str | None:
+    """오래된 현황에 붙이는 안내 문구. 신선하면 None."""
+    if observed_at is None:
+        return "좌석 현황을 아직 읽지 못했습니다. 학교 좌석 앱에서 빈자리를 확인해 주세요."
+    if not is_stale(observed_at, now):
+        return None
+    minutes = int((now - observed_at).total_seconds() // 60)
+    return f"좌석 현황이 {minutes}분 전 정보입니다. 학교 좌석 앱에서 빈자리를 다시 확인해 주세요."
