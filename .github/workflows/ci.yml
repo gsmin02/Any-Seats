@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (lint, test)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: anyseats
+          POSTGRES_PASSWORD: anyseats
+          POSTGRES_DB: anyseats
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U anyseats"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://anyseats:anyseats@localhost:5432/anyseats
+    steps:
+      - uses: actions/checkout@v7
+
+      # 백엔드 프로젝트가 생기기 전에는 검사를 건너뜁니다.
+      - name: Detect backend project
+        id: project
+        run: |
+          if [ -f backend/pyproject.toml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::backend/pyproject.toml이 아직 없어 백엔드 검사를 건너뜁니다."
+          fi
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        if: steps.project.outputs.exists == 'true'
+        with:
+          working-directory: backend
+          python-version: "3.12"
+
+      - name: Install dependencies
+        if: steps.project.outputs.exists == 'true'
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Lint
+        if: steps.project.outputs.exists == 'true'
+        working-directory: backend
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Test
+        if: steps.project.outputs.exists == 'true'
+        working-directory: backend
+        run: uv run pytest
+
+  frontend:
+    name: frontend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # 프런트엔드 프로젝트가 생기기 전에는 검사를 건너뜁니다.
+      - name: Detect frontend project
+        id: project
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::frontend/package.json이 아직 없어 프런트엔드 검사를 건너뜁니다."
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.project.outputs.exists == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.project.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        if: steps.project.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.project.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Test
+        if: steps.project.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm test
+
+      - name: Build
+        if: steps.project.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run build

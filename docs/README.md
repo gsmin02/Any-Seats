@@ -31,7 +31,7 @@ AI 없이도 "빈자리 조회 → '배정 완료' → 알림 → '연장 완료
 ### 개발 기반
 
 - [x] 기반 문서: 루트 README, 기능 목록, ADR, 확인 필요 사항
-- [ ] 저장소 설정과 CI 골격: .gitignore, .env.example, .editorconfig, GitHub Actions(백엔드 lint·test, 프런트 lint·typecheck·test·build)
+- [x] 저장소 설정과 CI 골격: .gitignore, .env.example, .editorconfig, GitHub Actions(백엔드 lint·test, 프런트 lint·typecheck·test·build)
 
 ### 데이터와 시각
 
