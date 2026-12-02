@@ -1,4 +1,4 @@
-"""이용 기록 API: '배정 완료'·'연장 완료'와 내 활성 이용(GET /me/usage)."""
+"""이용 기록 API: '배정 완료'·'연장 완료'·'반납 완료'와 내 활성 이용(GET /me/usage)."""
 
 from datetime import datetime
 from typing import Annotated, Literal
@@ -8,14 +8,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.deps import STUDENT_NO_PATTERN, StudentNo, get_now, get_pool
-from app.services.usages import (
-    active_usage,
-    end_due_usages,
-    extend_usage,
-    find_member_id,
-    start_usage,
-    upsert_member,
-)
+from app.services.usages import extend_usage, my_active_usage, return_usage, start_usage
 
 router = APIRouter(tags=["이용 기록"])
 
@@ -58,9 +51,7 @@ def register_usage(
 ) -> UsageResponse:
     """'배정 완료': 학교 앱에서 배정받은 좌석을 기록한다. 활성 기록이 있으면 409."""
     with pool.connection() as conn:
-        member_id = upsert_member(conn, body.student_no, body.name, now)
-        end_due_usages(conn, now, member_id=member_id)
-        usage = start_usage(conn, member_id, body.seat_no, now)
+        usage = start_usage(conn, body.student_no, body.name, body.seat_no, now)
     return UsageResponse(server_now=now, usage=UsageView.model_validate(usage))
 
 
@@ -77,6 +68,19 @@ def extend(
     return UsageResponse(server_now=now, usage=UsageView.model_validate(usage))
 
 
+@router.post("/usages/{usage_id}/return")
+def give_back(
+    usage_id: int,
+    student_no: StudentNo,
+    now: Annotated[datetime, Depends(get_now)],
+    pool: Annotated[ConnectionPool, Depends(get_pool)],
+) -> UsageResponse:
+    """'반납 완료': 학교 앱에서 반납한 뒤 누른다. 이미 끝난 기록이면 409."""
+    with pool.connection() as conn:
+        usage = return_usage(conn, student_no, usage_id, now)
+    return UsageResponse(server_now=now, usage=UsageView.model_validate(usage))
+
+
 @router.get("/me/usage")
 def get_my_usage(
     student_no: StudentNo,
@@ -84,11 +88,7 @@ def get_my_usage(
     pool: Annotated[ConnectionPool, Depends(get_pool)],
 ) -> MyUsageResponse:
     """내 활성 이용. 없으면 usage가 null이다."""
-    usage = None
     with pool.connection() as conn:
-        member_id = find_member_id(conn, student_no)
-        if member_id is not None:
-            end_due_usages(conn, now, member_id=member_id)
-            usage = active_usage(conn, member_id)
+        usage = my_active_usage(conn, student_no, now)
     view = UsageView.model_validate(usage) if usage else None
     return MyUsageResponse(server_now=now, usage=view)

@@ -24,6 +24,10 @@ _USAGE_SELECT = """
 """
 
 _ENDED_MESSAGES = {
+    "RETURNED": (
+        "반납 완료를 기록했습니다",
+        "{seat_no} 좌석 이용 기록을 {end}에 끝냈습니다.",
+    ),
     "EXPIRED": (
         "이용 시간이 끝났습니다",
         "{seat_no} 좌석 이용 시간이 {end}에 끝났습니다. 학교 앱에서도 퇴실을 확인해 주세요.",
@@ -49,22 +53,32 @@ class Usage:
     end_reason: str | None
 
 
-def upsert_member(conn: psycopg.Connection, student_no: str, name: str, now: datetime) -> int:
-    """학번으로 회원을 찾고 없으면 만든다. 이름은 마지막 입력으로 바꾼다."""
-    row = conn.execute(
-        """
-        INSERT INTO members (student_no, name, created_at) VALUES (%s, %s, %s)
-        ON CONFLICT (student_no) DO UPDATE SET name = EXCLUDED.name
-        RETURNING id
-        """,
-        (student_no, name, now),
-    ).fetchone()
+def _settle_member(
+    conn: psycopg.Connection, student_no: str, now: datetime, *, name: str | None = None
+) -> int | None:
+    """학번의 회원을 찾고(name을 주면 없을 때 만들고) 종료 시각이 지난 기록을 끝낸다.
+
+    따로 확정하므로 뒤이은 요청이 거절돼도 만료 정리는 남는다. 회원이 없으면 None.
+    """
+    with conn.transaction():
+        if name is None:
+            row = conn.execute(
+                "SELECT id FROM members WHERE student_no = %s", (student_no,)
+            ).fetchone()
+        else:
+            # 이름은 마지막 입력으로 바꾼다.
+            row = conn.execute(
+                """
+                INSERT INTO members (student_no, name, created_at) VALUES (%s, %s, %s)
+                ON CONFLICT (student_no) DO UPDATE SET name = EXCLUDED.name
+                RETURNING id
+                """,
+                (student_no, name, now),
+            ).fetchone()
+        if row is None:
+            return None
+        end_due_usages(conn, now, member_id=row["id"])
     return row["id"]
-
-
-def find_member_id(conn: psycopg.Connection, student_no: str) -> int | None:
-    row = conn.execute("SELECT id FROM members WHERE student_no = %s", (student_no,)).fetchone()
-    return row["id"] if row else None
 
 
 def get_usage(conn: psycopg.Connection, usage_id: int) -> Usage | None:
@@ -72,7 +86,11 @@ def get_usage(conn: psycopg.Connection, usage_id: int) -> Usage | None:
     return Usage(**row) if row else None
 
 
-def active_usage(conn: psycopg.Connection, member_id: int) -> Usage | None:
+def my_active_usage(conn: psycopg.Connection, student_no: str, now: datetime) -> Usage | None:
+    """학생의 활성 이용. 종료 시각이 지난 기록은 먼저 끝내므로 돌려주지 않는다."""
+    member_id = _settle_member(conn, student_no, now)
+    if member_id is None:
+        return None
     row = conn.execute(
         _USAGE_SELECT + "WHERE u.member_id = %s AND u.status = 'ACTIVE'", (member_id,)
     ).fetchone()
@@ -87,8 +105,11 @@ def _started_body(seat_no: str, plan: UsagePlan) -> str:
     )
 
 
-def start_usage(conn: psycopg.Connection, member_id: int, seat_no: str, now: datetime) -> Usage:
+def start_usage(
+    conn: psycopg.Connection, student_no: str, name: str, seat_no: str, now: datetime
+) -> Usage:
     """'배정 완료' 기록. 회원별 활성 기록 1건은 부분 UNIQUE 인덱스가 마지막으로 막는다."""
+    member_id = _settle_member(conn, student_no, now, name=name)
     seat = conn.execute("SELECT id, enabled FROM seats WHERE seat_no = %s", (seat_no,)).fetchone()
     if seat is None:
         raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
@@ -135,7 +156,8 @@ def start_usage(conn: psycopg.Connection, member_id: int, seat_no: str, now: dat
 def _lock_own_usage(
     conn: psycopg.Connection, student_no: str, usage_id: int, now: datetime
 ) -> Usage:
-    """학생 본인의 이용 기록을 잠근 뒤, 종료 시각이 지났으면 먼저 끝내고 읽는다."""
+    """종료 시각이 지난 기록을 먼저 끝낸 뒤 학생 본인의 이용 기록을 잠그고 읽는다."""
+    _settle_member(conn, student_no, now)
     row = conn.execute(
         _USAGE_SELECT
         + """
@@ -147,8 +169,7 @@ def _lock_own_usage(
     ).fetchone()
     if row is None:
         raise NotFound("USAGE_NOT_FOUND", "이용 기록을 찾을 수 없습니다.")
-    end_due_usages(conn, now, member_id=row["member_id"])
-    return get_usage(conn, usage_id)
+    return Usage(**row)
 
 
 def extend_usage(conn: psycopg.Connection, student_no: str, usage_id: int, now: datetime) -> Usage:
@@ -226,15 +247,61 @@ def end_due_usages(conn: psycopg.Connection, now: datetime, *, member_id: int | 
         },
     ).fetchall()
     for row in ended:
-        title, body = _ENDED_MESSAGES[row["end_reason"]]
-        add_notification(
+        _notify_ended(
             conn,
             member_id=row["member_id"],
             usage_id=row["id"],
-            kind="usage_ended",
-            title=title,
-            body=body.format(seat_no=row["seat_no"], end=hm(row["ends_at"])),
-            event_key=f"usage:{row['id']}:ended",
+            seat_no=row["seat_no"],
+            reason=row["end_reason"],
+            ended_at=row["ends_at"],
             now=now,
         )
     return len(ended)
+
+
+def return_usage(conn: psycopg.Connection, student_no: str, usage_id: int, now: datetime) -> Usage:
+    """'반납 완료' 기록. 누른 시각에 끝낸다."""
+    usage = _lock_own_usage(conn, student_no, usage_id, now)
+    if usage.status != "ACTIVE":
+        raise RuleViolation("NOT_ACTIVE", "이미 끝난 이용 기록입니다.")
+    conn.execute(
+        """
+        UPDATE usages
+        SET status = 'ENDED', ended_at = %(now)s, end_reason = 'RETURNED', updated_at = %(now)s
+        WHERE id = %(id)s
+        """,
+        {"now": now, "id": usage.id},
+    )
+    _notify_ended(
+        conn,
+        member_id=usage.member_id,
+        usage_id=usage.id,
+        seat_no=usage.seat_no,
+        reason="RETURNED",
+        ended_at=now,
+        now=now,
+    )
+    return get_usage(conn, usage.id)
+
+
+def _notify_ended(
+    conn: psycopg.Connection,
+    *,
+    member_id: int,
+    usage_id: int,
+    seat_no: str,
+    reason: str,
+    ended_at: datetime,
+    now: datetime,
+) -> None:
+    title, body = _ENDED_MESSAGES[reason]
+    add_notification(
+        conn,
+        member_id=member_id,
+        usage_id=usage_id,
+        kind="usage_ended",
+        title=title,
+        body=body.format(seat_no=seat_no, end=hm(ended_at)),
+        event_key=f"usage:{usage_id}:ended",
+        now=now,
+    )
