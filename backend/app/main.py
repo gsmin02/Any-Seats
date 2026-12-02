@@ -1,5 +1,6 @@
 """FastAPI 앱 팩토리. 실행: uvicorn app.main:create_app --factory"""
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated
@@ -8,16 +9,26 @@ from fastapi import Depends, FastAPI
 from psycopg_pool import ConnectionPool
 
 from app.api import opening_hours
+from app.background import run_periodically
 from app.clock import Clock, load_demo_offset
 from app.config import Settings
 from app.db import create_pool
 from app.deps import get_now, get_pool
+from app.services.seat_status import (
+    REFRESH_INTERVAL_SECONDS,
+    MockSeatStatusProvider,
+    refresh_seat_status,
+)
 
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     clock = clock or Clock(demo_mode=settings.demo_mode)
     pool = create_pool(settings.database_url)
+    seat_provider = MockSeatStatusProvider(pool)
+
+    def refresh_seats() -> None:
+        refresh_seat_status(pool, seat_provider, clock.now())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -25,15 +36,25 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         if settings.demo_mode:
             with pool.connection() as conn:
                 clock.set_offset(load_demo_offset(conn))
+        tasks = []
+        if settings.background_jobs:
+            tasks.append(
+                asyncio.create_task(
+                    run_periodically(REFRESH_INTERVAL_SECONDS, refresh_seats, "좌석 현황 갱신")
+                )
+            )
         try:
             yield
         finally:
+            for task in tasks:
+                task.cancel()
             pool.close()
 
     app = FastAPI(title="자리있니 API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.clock = clock
     app.state.pool = pool
+    app.state.seat_provider = seat_provider
 
     @app.get("/health")
     def health(
