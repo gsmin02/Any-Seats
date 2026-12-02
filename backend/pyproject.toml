@@ -23,6 +23,8 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+# Starlette가 TestClient용 httpx 대신 httpx2를 권하지만, 검증된 httpx를 계속 쓴다.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 
 [tool.ruff]
 line-length = 100

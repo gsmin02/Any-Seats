@@ -28,7 +28,7 @@ JOIN seats s ON s.id = u.seat_id;
 
 -- 운영 시간·정책 수치·시연 시계 오프셋
 CREATE VIEW v_library_settings AS
-SELECT timezone, regular_open, regular_close, usage_duration,
+SELECT regular_open, regular_close, usage_duration,
        checkin_deadline_after, checkin_reminder_after, end_reminder_before,
        extension_window, extension_length, max_extensions, demo_clock_offset
 FROM library_settings;

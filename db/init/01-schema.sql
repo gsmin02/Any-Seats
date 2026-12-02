@@ -2,9 +2,9 @@
 -- 시각 판단은 서버 공통 시계가 하므로 now() 기본값을 두지 않고 값을 인자로 받는다(ADR 0007).
 
 -- 운영 시간, 좌석 정책 수치, 시연 시계 오프셋. 행은 하나만 둔다(ADR 0003).
+-- 시각 계산은 Asia/Seoul 기준이며 시간대는 서버 코드(app/clock.py)에 고정한다.
 CREATE TABLE library_settings (
     id                     smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-    timezone               text     NOT NULL DEFAULT 'Asia/Seoul',
     regular_open           time     NOT NULL DEFAULT '07:00',
     regular_close          time     NOT NULL DEFAULT '22:00',
     usage_duration         interval NOT NULL DEFAULT '4 hours',
