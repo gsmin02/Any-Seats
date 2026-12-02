@@ -9,12 +9,13 @@ from datetime import datetime
 import psycopg
 from psycopg import errors
 
+from app.clock import hm
 from app.domain.opening_hours import first_closing
 from app.domain.policy import load_policy
-from app.domain.usage_rules import UsagePlan, plan_usage
+from app.domain.usage_rules import UsagePlan, plan_extension, plan_usage
 from app.errors import NotFound, RuleViolation
 from app.services.calendar import load_exam_periods
-from app.services.notifications import add_notification, hm
+from app.services.notifications import add_notification
 
 _USAGE_SELECT = """
     SELECT u.id, u.member_id, s.seat_no, u.status, u.started_at, u.ends_at,
@@ -129,6 +130,58 @@ def start_usage(conn: psycopg.Connection, member_id: int, seat_no: str, now: dat
         now=now,
     )
     return get_usage(conn, usage_id)
+
+
+def _lock_own_usage(
+    conn: psycopg.Connection, student_no: str, usage_id: int, now: datetime
+) -> Usage:
+    """학생 본인의 이용 기록을 잠근 뒤, 종료 시각이 지났으면 먼저 끝내고 읽는다."""
+    row = conn.execute(
+        _USAGE_SELECT
+        + """
+        JOIN members m ON m.id = u.member_id
+        WHERE u.id = %s AND m.student_no = %s
+        FOR UPDATE OF u
+        """,
+        (usage_id, student_no),
+    ).fetchone()
+    if row is None:
+        raise NotFound("USAGE_NOT_FOUND", "이용 기록을 찾을 수 없습니다.")
+    end_due_usages(conn, now, member_id=row["member_id"])
+    return get_usage(conn, usage_id)
+
+
+def extend_usage(conn: psycopg.Connection, student_no: str, usage_id: int, now: datetime) -> Usage:
+    """'연장 완료' 기록. 인정 조건과 거절 사유의 순서는 plan_extension이 정한다."""
+    usage = _lock_own_usage(conn, student_no, usage_id, now)
+    policy = load_policy(conn)
+    new_end = plan_extension(
+        status=usage.status,
+        ends_at=usage.ends_at,
+        extension_count=usage.extension_count,
+        now=now,
+        policy=policy,
+        exams=load_exam_periods(conn, now),
+    )
+    count = usage.extension_count + 1
+    conn.execute(
+        "UPDATE usages SET ends_at = %s, extension_count = %s, updated_at = %s WHERE id = %s",
+        (new_end, count, now, usage.id),
+    )
+    add_notification(
+        conn,
+        member_id=usage.member_id,
+        usage_id=usage.id,
+        kind="usage_extended",
+        title="연장 완료를 기록했습니다",
+        body=(
+            f"{usage.seat_no} 좌석 이용이 {hm(new_end)}까지 늘었습니다"
+            f"(연장 {count}/{policy.max_extensions}회)."
+        ),
+        event_key=f"usage:{usage.id}:extended:{count}",
+        now=now,
+    )
+    return get_usage(conn, usage.id)
 
 
 def end_due_usages(conn: psycopg.Connection, now: datetime, *, member_id: int | None = None) -> int:

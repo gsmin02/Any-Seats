@@ -1,4 +1,4 @@
-"""이용 기록 API: '배정 완료'(POST /usages)와 내 활성 이용(GET /me/usage)."""
+"""이용 기록 API: '배정 완료'·'연장 완료'와 내 활성 이용(GET /me/usage)."""
 
 from datetime import datetime
 from typing import Annotated, Literal
@@ -11,6 +11,7 @@ from app.deps import STUDENT_NO_PATTERN, StudentNo, get_now, get_pool
 from app.services.usages import (
     active_usage,
     end_due_usages,
+    extend_usage,
     find_member_id,
     start_usage,
     upsert_member,
@@ -60,6 +61,19 @@ def register_usage(
         member_id = upsert_member(conn, body.student_no, body.name, now)
         end_due_usages(conn, now, member_id=member_id)
         usage = start_usage(conn, member_id, body.seat_no, now)
+    return UsageResponse(server_now=now, usage=UsageView.model_validate(usage))
+
+
+@router.post("/usages/{usage_id}/extend")
+def extend(
+    usage_id: int,
+    student_no: StudentNo,
+    now: Annotated[datetime, Depends(get_now)],
+    pool: Annotated[ConnectionPool, Depends(get_pool)],
+) -> UsageResponse:
+    """'연장 완료': 학교 앱에서 연장한 뒤 누른다. 조건을 못 채우면 409와 사유."""
+    with pool.connection() as conn:
+        usage = extend_usage(conn, student_no, usage_id, now)
     return UsageResponse(server_now=now, usage=UsageView.model_validate(usage))
 
 

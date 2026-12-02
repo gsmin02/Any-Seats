@@ -7,12 +7,6 @@ from datetime import datetime
 
 import psycopg
 
-from app.clock import SEOUL
-
-
-def hm(t: datetime) -> str:
-    return t.astimezone(SEOUL).strftime("%H:%M")
-
 
 def add_notification(
     conn: psycopg.Connection,
