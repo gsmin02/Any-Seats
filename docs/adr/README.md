@@ -1,0 +1,28 @@
+# 설계 결정 기록(ADR)
+
+작성 방식은 [0000](0000-record-architecture-decisions.md)에 있습니다. 결정을 바꿀 때는 새 ADR을 쓰고 기존 ADR의 상태만 바꿉니다.
+
+| 번호 | 제목 | 상태 |
+| --- | --- | --- |
+| [0000](0000-record-architecture-decisions.md) | ADR 작성 방식 | 채택됨 |
+| [0001](0001-guidance-only-role.md) | 안내형 역할 분담과 완료 버튼 기록 | 채택됨 |
+| [0002](0002-target-and-form.md) | 대상 열람실과 서비스 형태 | 채택됨 |
+| [0003](0003-seat-policy-settings.md) | 좌석 정책 수치는 가정값을 설정값으로 둔다 | 채택됨 |
+| [0004](0004-operating-hours.md) | 운영 시간과 첫 폐관 계산 | 채택됨 |
+| [0005](0005-seat-status-adapter.md) | 좌석 현황 읽기 어댑터와 모의 구현 | 채택됨 |
+| [0006](0006-usage-lifecycle.md) | 이용 기록 상태와 회원별 활성 기록 1건 | 채택됨 |
+| [0007](0007-common-clock.md) | 서버 공통 시계 | 채택됨 |
+| [0008](0008-cleanup-tick.md) | 정리 작업(tick) | 채택됨 |
+| [0009](0009-in-app-notifications.md) | 앱 안 알림 전달과 효력 판정 | 채택됨 |
+| [0010](0010-local-llm.md) | 로컬 LLM만 사용 | 채택됨 |
+| [0011](0011-chatbot-agent-tools.md) | 챗봇 구조: 읽기 전용 도구와 서버 생성 추천 카드 | 채택됨 |
+| [0012](0012-rag-documents.md) | 규정 문서 RAG와 절 번호 인용 | 채택됨 |
+| [0013](0013-frontend-stack-design.md) | 프런트엔드 스택과 디자인 기준 | 채택됨 |
+| [0014](0014-simple-identification.md) | 학번 간이 식별과 관리자 토큰 | 채택됨 |
+| [0015](0015-api-contract.md) | API 계약 | 채택됨 |
+| [0016](0016-data-model.md) | 데이터 모델과 초기화 SQL | 채택됨 |
+| [0017](0017-no-queue-cache.md) | 큐·캐시를 쓰지 않는다 | 채택됨 |
+| [0018](0018-test-ci-strategy.md) | 테스트와 CI 전략 | 채택됨 |
+| [0019](0019-repository-workflow.md) | 저장소 운영 방식 | 채택됨 |
+| [0020](0020-public-repository-protection.md) | 공개 저장소 보호 | 채택됨 |
+| [0021](0021-runtime-compose.md) | 런타임과 Compose 구성 | 채택됨 |
