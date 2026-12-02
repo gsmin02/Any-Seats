@@ -79,6 +79,12 @@ def test_seed_has_single_library_settings_row(db):
         db.execute("INSERT INTO library_settings (id) VALUES (2)")
 
 
+def test_regular_close_cannot_be_24_00(db):
+    # Python time은 24:00을 표현하지 못하므로 설정에 들어오면 운영 시간 계산이 깨진다.
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("UPDATE library_settings SET regular_close = '24:00'")
+
+
 def test_member_cannot_have_two_active_usages(db):
     member_id = insert_member(db)
     insert_usage(db, member_id, seat_id=1)

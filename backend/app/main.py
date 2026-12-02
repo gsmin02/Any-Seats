@@ -24,6 +24,8 @@ from app.services.seat_status import (
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     clock = clock or Clock(demo_mode=settings.demo_mode)
+    if clock.demo_mode != settings.demo_mode:
+        raise ValueError("Clock의 demo_mode가 설정의 DEMO_MODE와 다릅니다.")
     pool = create_pool(settings.database_url)
     seat_provider = MockSeatStatusProvider(pool)
 
@@ -33,21 +35,25 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         pool.open(wait=True)
-        if settings.demo_mode:
-            with pool.connection() as conn:
-                clock.set_offset(load_demo_offset(conn))
+        stop = asyncio.Event()
         tasks = []
-        if settings.background_jobs:
-            tasks.append(
-                asyncio.create_task(
-                    run_periodically(REFRESH_INTERVAL_SECONDS, refresh_seats, "좌석 현황 갱신")
-                )
-            )
         try:
+            if settings.demo_mode:
+                with pool.connection() as conn:
+                    clock.set_offset(load_demo_offset(conn))
+            if settings.background_jobs:
+                tasks.append(
+                    asyncio.create_task(
+                        run_periodically(
+                            REFRESH_INTERVAL_SECONDS, refresh_seats, "좌석 현황 갱신", stop
+                        )
+                    )
+                )
             yield
         finally:
-            for task in tasks:
-                task.cancel()
+            # 진행 중인 주기 작업이 끝난 뒤에 풀을 닫는다.
+            stop.set()
+            await asyncio.gather(*tasks, return_exceptions=True)
             pool.close()
 
     app = FastAPI(title="자리있니 API", version="0.1.0", lifespan=lifespan)

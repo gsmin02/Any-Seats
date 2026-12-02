@@ -50,6 +50,13 @@ def test_saved_demo_offset_is_restored_on_startup(db, database_url):
         assert client.get("/health").json()["server_now"] == "2026-12-02T14:10:00+09:00"
 
 
+def test_app_rejects_clock_whose_demo_mode_differs_from_settings(database_url):
+    settings = Settings(database_url=database_url, demo_mode=True, background_jobs=False)
+    clock = Clock(demo_mode=False, source=FakeTime(kst(2026, 12, 2, 14, 0)))
+    with pytest.raises(ValueError):
+        create_app(settings, clock)
+
+
 def test_saved_demo_offset_is_ignored_outside_demo_mode(db, database_url):
     db.execute("UPDATE library_settings SET demo_clock_offset = interval '10 minutes'")
     with make_client(database_url, demo_mode=False, now=kst(2026, 12, 2, 14, 0)) as client:

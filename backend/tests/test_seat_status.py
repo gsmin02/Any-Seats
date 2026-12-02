@@ -1,6 +1,7 @@
 """좌석 현황 읽기 어댑터와 주기 갱신(ADR 0005)."""
 
 import asyncio
+import threading
 import time
 from datetime import timedelta
 
@@ -48,6 +49,31 @@ def test_refresh_stores_status_of_all_seats_with_observed_time(db, database_url)
     )
     stats = row.fetchone()
     assert (stats["n"], stats["a"], stats["b"]) == (80, T, T)
+
+
+class StaticProvider:
+    """정해 둔 현황을 그대로 돌려주는 학교 시스템 대역."""
+
+    def __init__(self, statuses: dict[str, bool]):
+        self._statuses = statuses
+
+    def read(self, now):
+        return dict(self._statuses)
+
+
+def test_refresh_clears_status_of_seats_the_provider_did_not_report(db, database_url):
+    seat_nos = [row["seat_no"] for row in db.execute("SELECT seat_no FROM seats")]
+    with open_pool(database_url) as pool:
+        refresh_seat_status(pool, StaticProvider(dict.fromkeys(seat_nos, False)), T)
+        partial = {seat_no: False for seat_no in seat_nos if seat_no != "A-01"}
+        refresh_seat_status(pool, StaticProvider(partial), T + timedelta(seconds=30))
+    missing = db.execute(
+        """
+        SELECT s.seat_no FROM seats s LEFT JOIN seat_status st ON st.seat_id = s.id
+        WHERE st.seat_id IS NULL
+        """
+    ).fetchall()
+    assert [row["seat_no"] for row in missing] == ["A-01"]
 
 
 def test_mock_status_is_fixed_for_same_time(db, database_url):
@@ -116,9 +142,31 @@ def test_periodic_job_keeps_running_after_a_failure():
             raise RuntimeError("첫 실행 실패")
 
     async def scenario():
-        task = asyncio.create_task(run_periodically(0.01, job, "테스트 작업"))
+        stop = asyncio.Event()
+        task = asyncio.create_task(run_periodically(0.01, job, "테스트 작업", stop))
         await asyncio.sleep(0.1)
-        task.cancel()
+        stop.set()
+        await task
 
     asyncio.run(scenario())
     assert len(calls) >= 2
+
+
+def test_stopping_waits_for_the_job_in_progress():
+    started = threading.Event()
+    finished = []
+
+    def job():
+        started.set()
+        time.sleep(0.2)
+        finished.append(True)
+
+    async def scenario():
+        stop = asyncio.Event()
+        task = asyncio.create_task(run_periodically(10, job, "느린 작업", stop))
+        await asyncio.to_thread(started.wait)
+        stop.set()
+        await task
+        return list(finished)
+
+    assert asyncio.run(scenario()) == [True]

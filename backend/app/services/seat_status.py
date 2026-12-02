@@ -79,9 +79,13 @@ class MockSeatStatusProvider:
 
 
 def refresh_seat_status(pool: ConnectionPool, provider: SeatStatusProvider, now: datetime) -> None:
-    """현황을 읽어 갱신 시각과 함께 저장한다."""
+    """현황을 읽어 갱신 시각과 함께 저장한다.
+
+    이번에 보고되지 않은 좌석은 오래된 값이 남지 않도록 현황을 지워 unknown으로 둔다.
+    """
     statuses = provider.read(now)
     seat_nos = list(statuses)
+    params = {"now": now, "seat_nos": seat_nos, "occupied": [statuses[s] for s in seat_nos]}
     with pool.connection() as conn:
         conn.execute(
             """
@@ -92,7 +96,14 @@ def refresh_seat_status(pool: ConnectionPool, provider: SeatStatusProvider, now:
             ON CONFLICT (seat_id) DO UPDATE
             SET occupied = EXCLUDED.occupied, observed_at = EXCLUDED.observed_at
             """,
-            {"now": now, "seat_nos": seat_nos, "occupied": [statuses[s] for s in seat_nos]},
+            params,
+        )
+        conn.execute(
+            """
+            DELETE FROM seat_status st USING seats s
+            WHERE st.seat_id = s.id AND NOT (s.seat_no = ANY (%(seat_nos)s::text[]))
+            """,
+            params,
         )
 
 

@@ -78,8 +78,13 @@ def find_available(
 
 
 def status_updated_at(seats: list[SeatState]) -> datetime | None:
-    """가장 오래된 갱신 시각. 한 좌석이라도 현황이 없으면 None."""
-    observed = [seat.observed_at for seat in seats]
-    if not observed or None in observed:
-        return None
-    return min(observed)
+    """사용 중인 좌석 현황 가운데 가장 오래된 갱신 시각. 읽은 현황이 하나도 없으면 None.
+
+    사용 중지 좌석과 현황이 없는 좌석(unknown)은 따지지 않는다.
+    """
+    observed = [
+        seat.observed_at
+        for seat in seats
+        if seat.status != "disabled" and seat.observed_at is not None
+    ]
+    return min(observed) if observed else None

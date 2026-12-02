@@ -64,6 +64,33 @@ def test_seats_never_read_are_unknown_and_stale(api):
     assert body["summary"]["available"] == 0
 
 
+def test_disabled_seat_with_old_status_does_not_make_status_stale(api, db):
+    set_seat_status(db, {"A-02"}, OBSERVED)
+    db.execute("UPDATE seats SET enabled = false WHERE seat_no = 'A-01'")
+    db.execute(
+        """
+        UPDATE seat_status SET observed_at = %s
+        WHERE seat_id = (SELECT id FROM seats WHERE seat_no = 'A-01')
+        """,
+        (kst(2026, 12, 2, 13, 0),),
+    )
+    api.time.set(kst(2026, 12, 2, 14, 0, 10))
+    body = get_seats(api)
+    assert body["stale"] is False
+    assert body["status_updated_at"] == "2026-12-02T14:00:00+09:00"
+
+
+def test_seat_without_status_is_unknown_while_others_stay_fresh(api, db):
+    set_seat_status(db, {"A-02"}, OBSERVED)
+    db.execute(
+        "DELETE FROM seat_status WHERE seat_id = (SELECT id FROM seats WHERE seat_no = 'A-01')"
+    )
+    api.time.set(kst(2026, 12, 2, 14, 0, 10))
+    body = get_seats(api)
+    assert seat(body, "A-01")["status"] == "unknown"
+    assert body["stale"] is False
+
+
 def test_disabled_seat_is_not_available(api, db):
     db.execute("UPDATE seats SET enabled = false WHERE seat_no = 'A-01'")
     set_seat_status(db, {"A-01", "A-02"}, OBSERVED)

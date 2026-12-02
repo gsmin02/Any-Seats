@@ -16,6 +16,7 @@ CREATE TABLE library_settings (
     max_extensions         smallint NOT NULL DEFAULT 2 CHECK (max_extensions >= 0),
     demo_clock_offset      interval NOT NULL DEFAULT '0',
     CHECK (regular_open < regular_close),
+    CHECK (regular_close < '24:00'),
     CHECK (checkin_reminder_after < checkin_deadline_after)
 );
 
