@@ -19,8 +19,9 @@ def add_notification(
     event_key: str,
     now: datetime,
     reference_at: datetime | None = None,
-) -> None:
-    conn.execute(
+) -> bool:
+    """알림을 남기고, 같은 event_key가 이미 있어 건너뛰었으면 False를 돌려준다."""
+    cursor = conn.execute(
         """
         INSERT INTO notifications
             (member_id, usage_id, kind, title, body, reference_at, event_key, created_at)
@@ -39,3 +40,4 @@ def add_notification(
             "now": now,
         },
     )
+    return cursor.rowcount == 1

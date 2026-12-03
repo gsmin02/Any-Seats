@@ -20,6 +20,7 @@ from app.services.seat_status import (
     MockSeatStatusProvider,
     refresh_seat_status,
 )
+from app.services.tick import TICK_INTERVAL_SECONDS, run_tick
 
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
@@ -32,6 +33,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
 
     def refresh_seats() -> None:
         refresh_seat_status(pool, seat_provider, clock.now())
+
+    def tick() -> None:
+        run_tick(pool, clock.now())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -48,6 +52,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
                         run_periodically(
                             REFRESH_INTERVAL_SECONDS, refresh_seats, "좌석 현황 갱신", stop
                         )
+                    )
+                )
+                tasks.append(
+                    asyncio.create_task(
+                        run_periodically(TICK_INTERVAL_SECONDS, tick, "정리 작업", stop)
                     )
                 )
             yield
