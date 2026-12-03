@@ -8,7 +8,8 @@ from typing import Annotated
 from fastapi import Depends, FastAPI
 from psycopg_pool import ConnectionPool
 
-from app.api import opening_hours, seats
+from app.api import opening_hours, seats, usages
+from app.api.errors import install_error_handlers
 from app.background import run_periodically
 from app.clock import Clock, load_demo_offset
 from app.config import Settings
@@ -71,6 +72,8 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
             conn.execute("SELECT 1")
         return {"status": "ok", "server_now": now, "demo_mode": settings.demo_mode}
 
+    install_error_handlers(app)
     app.include_router(opening_hours.router)
     app.include_router(seats.router)
+    app.include_router(usages.router)
     return app

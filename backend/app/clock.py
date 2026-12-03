@@ -17,6 +17,11 @@ def system_now() -> datetime:
     return datetime.now(UTC)
 
 
+def hm(t: datetime) -> str:
+    """안내 문구에 쓰는 서울 시각 HH:MM."""
+    return t.astimezone(SEOUL).strftime("%H:%M")
+
+
 class DemoModeRequired(Exception):
     """DEMO_MODE가 아닐 때 시계를 바꾸려 하면 발생한다."""
 
