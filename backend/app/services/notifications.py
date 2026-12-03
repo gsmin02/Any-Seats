@@ -92,13 +92,12 @@ def list_notifications(
 
 
 def count_unread(conn: psycopg.Connection, member_id: int, now: datetime) -> int:
-    """배지 수: 읽지 않았고 효력이 있는 알림 수."""
-    row = conn.execute(
-        f"SELECT count(*) AS n {_FROM} "
-        f"WHERE n.member_id = %(member_id)s AND n.read_at IS NULL AND {_VALID}",
-        {"member_id": member_id, "now": now},
-    ).fetchone()
-    return row["n"]
+    """배지 수: 목록에 보이는 최근 알림 가운데 읽지 않았고 효력이 있는 알림 수.
+
+    목록 밖의 오래된 알림까지 세면 배지를 눌러도 찾을 수 없는 알림이 생긴다.
+    """
+    items = list_notifications(conn, member_id, now)
+    return sum(item.read_at is None and item.valid for item in items)
 
 
 def mark_read(

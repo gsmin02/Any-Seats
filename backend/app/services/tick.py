@@ -4,6 +4,7 @@
 알림은 event_key로 한 번만 남는다.
 """
 
+import threading
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -13,6 +14,10 @@ from app.services.reminders import send_checkin_reminders, send_end_reminders
 from app.services.usages import end_due_usages
 
 TICK_INTERVAL_SECONDS = 15
+
+# 주기 실행과 시연 시계의 tick이 겹치면 같은 행을 다른 순서로 잠가 교착될 수 있다.
+# 그래서 한 프로세스 안에서는 한 번에 하나만 돈다.
+_tick_lock = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -27,7 +32,7 @@ def run_tick(pool: ConnectionPool, now: datetime) -> TickResult:
 
     단계마다 따로 확정해 알림 단계가 실패해도 종료 기록은 남는다.
     """
-    with pool.connection() as conn:
+    with _tick_lock, pool.connection() as conn:
         with conn.transaction():
             ended = end_due_usages(conn, now)
         with conn.transaction():

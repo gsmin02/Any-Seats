@@ -1,5 +1,7 @@
 """시연 시계 API(ADR 0026): DEMO_MODE 전용, 조정 직후 정리 작업(tick) 1회."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
@@ -63,6 +65,23 @@ def test_offsets_accumulate_and_the_clock_can_move_back(api):
     assert body["offset_seconds"] == 1200
     assert body["tick"] == NO_TICK_WORK
     assert api.client.get("/health").json()["server_now"] == "2026-12-02T14:20:00+09:00"
+
+
+def test_simultaneous_moves_all_count(api, db):
+    """버튼을 연달아 눌러 요청이 겹쳐도 이동이 빠지지 않고, 저장값과 메모리 시계가 같다."""
+    requests = 5
+    barrier = threading.Barrier(requests)
+
+    def advance(_):
+        barrier.wait()
+        return api.client.post("/demo/clock", json={"advance_minutes": 10})
+
+    with ThreadPoolExecutor(max_workers=requests) as executor:
+        responses = list(executor.map(advance, range(requests)))
+    assert [r.status_code for r in responses] == [200] * requests
+    assert api.client.get("/health").json()["server_now"] == "2026-12-02T14:50:00+09:00"
+    saved = db.execute("SELECT demo_clock_offset FROM library_settings").fetchone()
+    assert saved["demo_clock_offset"] == timedelta(minutes=50)
 
 
 def test_seat_status_is_refreshed_at_the_new_time(api):

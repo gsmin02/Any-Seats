@@ -156,5 +156,22 @@ def test_mark_all_notifications_as_read(api):
     assert all(item["read_at"] for item in notifications(api)["notifications"])
 
 
+def test_badge_counts_only_notifications_in_the_list(api, db):
+    """목록(최근 50건)에 없는 오래된 알림은 배지에 넣지 않는다. 눌러도 찾을 수 없기 때문이다."""
+    register(api)
+    db.execute(
+        """
+        INSERT INTO notifications (member_id, usage_id, kind, title, body, event_key, created_at)
+        SELECT 1, 1, 'usage_started', '예전 알림', '본문', 'old:' || i, %s
+        FROM generate_series(1, 54) AS i
+        """,
+        (kst(2026, 12, 2, 14, 0),),
+    )
+    db.execute("UPDATE notifications SET read_at = %s WHERE id > 5", (kst(2026, 12, 2, 14, 0),))
+    body = notifications(api)
+    assert len(body["notifications"]) == 50
+    assert body["unread_count"] == 0
+
+
 def test_notifications_require_student_no_header(api):
     assert api.client.get("/me/notifications").status_code == 422
