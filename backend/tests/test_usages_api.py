@@ -83,6 +83,26 @@ def test_second_registration_while_active_is_rejected(api, db):
     assert db.execute("SELECT count(*) AS n FROM usages").fetchone()["n"] == 1
 
 
+def test_name_follows_last_accepted_registration(api, db):
+    usage_id = register(api).json()["usage"]["id"]
+    api.client.post(f"/usages/{usage_id}/return", headers={"X-Student-No": STUDENT_NO})
+    assert register(api, seat_no="B-01", name="김바뀜").status_code == 201
+    assert db.execute("SELECT name FROM members").fetchone()["name"] == "김바뀜"
+
+
+def test_rejected_registration_keeps_member_name(api, db):
+    register(api)
+    assert register(api, seat_no="B-01", name="김오타").status_code == 409
+    assert db.execute("SELECT name FROM members").fetchone()["name"] == "김자리"
+
+
+def test_rejected_registration_creates_no_member(api, db):
+    api.time.set(kst(2026, 12, 2, 23, 0))
+    assert register(api).status_code == 409
+    assert register(api, seat_no="Z-99").status_code == 404
+    assert db.execute("SELECT count(*) AS n FROM members").fetchone()["n"] == 0
+
+
 def test_registration_after_previous_usage_expired_succeeds_without_tick(api, db):
     register(api)
     api.time.set(kst(2026, 12, 2, 18, 0))

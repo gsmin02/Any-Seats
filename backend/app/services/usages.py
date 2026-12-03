@@ -53,28 +53,13 @@ class Usage:
     end_reason: str | None
 
 
-def _settle_member(
-    conn: psycopg.Connection, student_no: str, now: datetime, *, name: str | None = None
-) -> int | None:
-    """학번의 회원을 찾고(name을 주면 없을 때 만들고) 종료 시각이 지난 기록을 끝낸다.
+def _settle_member(conn: psycopg.Connection, student_no: str, now: datetime) -> int | None:
+    """학번의 회원을 찾아 종료 시각이 지난 기록을 끝낸다.
 
     따로 확정하므로 뒤이은 요청이 거절돼도 만료 정리는 남는다. 회원이 없으면 None.
     """
     with conn.transaction():
-        if name is None:
-            row = conn.execute(
-                "SELECT id FROM members WHERE student_no = %s", (student_no,)
-            ).fetchone()
-        else:
-            # 이름은 마지막 입력으로 바꾼다.
-            row = conn.execute(
-                """
-                INSERT INTO members (student_no, name, created_at) VALUES (%s, %s, %s)
-                ON CONFLICT (student_no) DO UPDATE SET name = EXCLUDED.name
-                RETURNING id
-                """,
-                (student_no, name, now),
-            ).fetchone()
+        row = conn.execute("SELECT id FROM members WHERE student_no = %s", (student_no,)).fetchone()
         if row is None:
             return None
         end_due_usages(conn, now, member_id=row["id"])
@@ -108,14 +93,26 @@ def _started_body(seat_no: str, plan: UsagePlan) -> str:
 def start_usage(
     conn: psycopg.Connection, student_no: str, name: str, seat_no: str, now: datetime
 ) -> Usage:
-    """'배정 완료' 기록. 회원별 활성 기록 1건은 부분 UNIQUE 인덱스가 마지막으로 막는다."""
-    member_id = _settle_member(conn, student_no, now, name=name)
+    """'배정 완료' 기록. 회원별 활성 기록 1건은 부분 UNIQUE 인덱스가 마지막으로 막는다.
+
+    회원 생성과 이름 변경은 기록과 같은 트랜잭션에 두어, 거절된 요청은 회원을 남기지 않는다.
+    """
+    _settle_member(conn, student_no, now)
     seat = conn.execute("SELECT id, enabled FROM seats WHERE seat_no = %s", (seat_no,)).fetchone()
     if seat is None:
         raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
     if not seat["enabled"]:
         raise RuleViolation("SEAT_DISABLED", f"{seat_no} 좌석은 사용 중지 상태입니다.")
     plan = plan_usage(now, load_policy(conn), load_exam_periods(conn, now))
+    # 이름은 마지막 입력으로 바꾼다.
+    member_id = conn.execute(
+        """
+        INSERT INTO members (student_no, name, created_at) VALUES (%s, %s, %s)
+        ON CONFLICT (student_no) DO UPDATE SET name = EXCLUDED.name
+        RETURNING id
+        """,
+        (student_no, name, now),
+    ).fetchone()["id"]
     try:
         usage_id = conn.execute(
             """
