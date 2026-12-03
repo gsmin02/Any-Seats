@@ -1,10 +1,211 @@
 # API
 
-자리있니 서버의 API 계약입니다. 경로 목록과 원칙은 [ADR 0015](adr/0015-api-contract.md)에 있고, 이 문서는 요청·응답 세부를 확정합니다.
+자리있니 서버의 API 계약입니다. 경로 목록과 원칙은 [ADR 0015](adr/0015-api-contract.md)에 있고, 이 문서는 STEP 1에서 구현한 요청·응답 세부를 확정합니다. 서버를 띄우면 `/docs`(Swagger UI)에서 같은 계약을 직접 호출해 볼 수 있습니다.
 
-## 공통 원칙
+## 공통 규칙
 
-- 모든 응답에 서버 공통 시계의 현재 시각 `server_now`를 넣습니다([ADR 0007](adr/0007-common-clock.md)).
-- 규칙 위반은 409와 사람이 읽을 수 있는 사유로 돌려줍니다.
+- 주소: app-server는 경로 앞에 접두어를 두지 않습니다. 화면(web, Nginx)을 거칠 때는 `/api`를 붙입니다. 예: `/api/seats` → app-server의 `/seats`.
+- 시각: 모든 시각은 서울 시각(`+09:00`)의 ISO 8601 문자열입니다.
+- `server_now`: 모든 응답(오류 포함)에 서버 공통 시계의 현재 시각을 넣습니다. 화면의 타이머는 이 값에 맞춥니다([ADR 0007](adr/0007-common-clock.md)).
+- 학생 구분: 내 정보(`/me/*`)와 '연장 완료'·'반납 완료'는 `X-Student-No` 헤더(학번 숫자 10자리)로 학생을 구분합니다. 다른 학생의 기록은 404입니다([ADR 0023](adr/0023-usage-api-details.md)).
+- 지연 만료: 종료 시각이 지난 활성 기록은 조회·등록·연장·반납 전에 먼저 끝냅니다. 정리 작업(tick)을 기다리지 않습니다.
 
-경로별 세부는 구현하면서 채웁니다.
+### 오류 형식
+
+```json
+{
+  "code": "TOO_EARLY",
+  "message": "연장은 17:00부터 할 수 있습니다(종료 18:00).",
+  "available_from": "2026-12-02T17:00:00+09:00",
+  "server_now": "2026-12-02T14:00:00+09:00"
+}
+```
+
+- `message`는 화면에 그대로 보여 줄 수 있는 문장이고, 화면은 `code`로 분기합니다.
+- 일부 오류는 추가 정보(`available_from`, `closes_at`, `next_opens_at`)를 함께 줍니다.
+
+| 상태 | code | 뜻 |
+| --- | --- | --- |
+| 403 | `DEMO_MODE_REQUIRED` | DEMO_MODE가 아닐 때 시연 시계를 바꾸려 함 |
+| 404 | `SEAT_NOT_FOUND`, `USAGE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | 없는 대상이거나 다른 학생의 기록 |
+| 404 | `NOT_FOUND` | 없는 경로 |
+| 405 | `METHOD_NOT_ALLOWED` | 허용되지 않은 메서드 |
+| 409 | 아래 경로별 표 | 규칙 위반 |
+| 422 | `INVALID_REQUEST` | 요청 형식 오류(`detail`에 항목별 사유) |
+
+## 상태와 운영 시간
+
+### GET /health
+
+서버와 데이터베이스가 응답하는지 확인합니다. 화면은 `demo_mode`로 시연 도구를 보일지 정합니다.
+
+```json
+{"status": "ok", "server_now": "2026-12-02T14:00:00+09:00", "demo_mode": true}
+```
+
+### GET /opening-hours
+
+지금 열려 있는지와 첫 폐관 시각입니다([ADR 0004](adr/0004-operating-hours.md)).
+
+| 필드 | 설명 |
+| --- | --- |
+| `is_open` | 지금 운영 시간인지 |
+| `closes_at` | 열려 있으면 첫 폐관 시각, 닫혀 있으면 `null` |
+| `next_opens_at` | 닫혀 있으면 다음 개방 시각, 열려 있으면 `null` |
+| `regular_hours` | 평소 운영 시간 `{"open": "07:00", "close": "22:00"}` |
+
+## 좌석
+
+좌석 하나는 아래 모양입니다. `status`는 `available`(빈자리), `occupied`(사용 중), `unknown`(현황 없음), `disabled`(사용 중지) 가운데 하나입니다.
+
+```json
+{"seat_no": "A-01", "zone": "A", "row": 1, "col": 1,
+ "window": true, "outlet": true, "partition": false, "status": "available"}
+```
+
+좌석 응답에는 현황 갱신 정보가 함께 들어갑니다([ADR 0005](adr/0005-seat-status-adapter.md)).
+
+| 필드 | 설명 |
+| --- | --- |
+| `status_updated_at` | 현황 가운데 가장 오래된 갱신 시각. 읽은 현황이 없으면 `null` |
+| `stale` | 갱신한 지 60초가 넘었거나 현황이 없으면 `true` |
+
+### GET /seats
+
+배치도입니다. 좌석 80석 전체와 잔여석 요약을 돌려줍니다.
+
+| 필드 | 설명 |
+| --- | --- |
+| `summary` | `total`, `available`, `available_window`, `available_outlet`, `available_partition` |
+| `seats` | 좌석 번호 순 전체 좌석 |
+
+### GET /seats/available
+
+조건에 맞는 빈자리를 좌석 번호 순으로 최대 3개 돌려줍니다.
+
+| 쿼리 | 설명 |
+| --- | --- |
+| `window`, `outlet`, `partition` | `true`면 그 속성이 있는 좌석, `false`면 없는 좌석. 생략하면 따지지 않음 |
+| `limit` | 1~3, 기본 3 |
+
+| 필드 | 설명 |
+| --- | --- |
+| `conditions` | 받은 조건(생략한 조건은 `null`) |
+| `matched_count` | 조건에 맞는 빈자리 전체 수 |
+| `seats` | 그중 앞의 `limit`개 |
+| `warning` | 현황이 오래됐거나 없을 때 보여 줄 안내 문장. 신선하면 `null` |
+
+## 이용 기록
+
+학생이 학교 좌석 앱에서 처리한 뒤 누르는 '배정 완료'·'연장 완료'·'반납 완료'를 기록합니다([ADR 0001](adr/0001-guidance-only-role.md)). 이용 기록 하나는 아래 모양입니다.
+
+```json
+{
+  "id": 1, "seat_no": "A-01", "status": "ACTIVE",
+  "started_at": "2026-12-02T14:00:00+09:00",
+  "ends_at": "2026-12-02T18:00:00+09:00",
+  "checkin_deadline": "2026-12-02T14:20:00+09:00",
+  "extension_count": 0, "ended_at": null, "end_reason": null
+}
+```
+
+- `status`: `ACTIVE`(이용 중) 또는 `ENDED`(끝남)
+- `end_reason`: `RETURNED`('반납 완료'), `EXPIRED`(종료 시각 지남), `CLOSED`(폐관으로 끝남)
+- `checkin_deadline`: 학교 앱에서 입실 확인을 해야 하는 마감(등록 20분 뒤, 가정값)
+
+### POST /usages — '배정 완료'
+
+본문 `{"student_no": "2026000001", "name": "김자리", "seat_no": "A-01"}`. 성공하면 201과 `{server_now, usage}`를 돌려주고 '배정 완료' 알림을 남깁니다.
+
+- 1회 4시간이고, 첫 폐관까지 4시간이 안 남으면 폐관 시각까지로 줄입니다(14:00 → 18:00, 19:30 → 22:00).
+- 학번의 회원이 없으면 만들고, 이름은 마지막 입력으로 바꿉니다. 거절된 요청은 회원을 바꾸지 않습니다.
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 409 | `ACTIVE_USAGE_EXISTS` | 이미 활성 기록이 있음(동시 요청도 1건만 성공) |
+| 409 | `LIBRARY_CLOSED` | 운영 시간이 아님(`next_opens_at` 포함) |
+| 409 | `SEAT_DISABLED` | 사용 중지 좌석 |
+| 404 | `SEAT_NOT_FOUND` | 없는 좌석 |
+
+### POST /usages/{id}/extend — '연장 완료'
+
+헤더 `X-Student-No`. 인정되면 종료 시각을 2시간 늘리고 `{server_now, usage}`와 '연장 완료' 알림을 남깁니다. 거절 사유는 아래 순서로 판정합니다([ADR 0024](adr/0024-extension-decision-order.md)).
+
+| 순서 | code | 경우 |
+| --- | --- | --- |
+| 1 | `NOT_ACTIVE` | 이미 끝난 기록 |
+| 2 | `EXTENSION_LIMIT` | 이미 2회 연장함 |
+| 3 | `NO_EXTRA_TIME` | 이미 폐관 시각까지 이용해 늘어나는 시간이 없음(`closes_at` 포함) |
+| 4 | `EXCEEDS_CLOSING` | 연장하면 첫 폐관을 넘음(`closes_at` 포함) |
+| 5 | `TOO_EARLY` | 종료 1시간 전보다 이름(`available_from` 포함) |
+
+### POST /usages/{id}/return — '반납 완료'
+
+헤더 `X-Student-No`. 누른 시각으로 기록을 끝내고(`end_reason: RETURNED`) `{server_now, usage}`와 알림을 남깁니다. 이미 끝난 기록이면 409 `NOT_ACTIVE`입니다.
+
+### GET /me/usage
+
+헤더 `X-Student-No`. 내 활성 기록 `{server_now, usage}`입니다. 없으면 `usage`가 `null`입니다.
+
+## 알림
+
+앱은 15초마다 GET /me/notifications를 읽고, 버튼을 누른 직후에도 다시 읽습니다([ADR 0009](adr/0009-in-app-notifications.md)). 알림 하나는 아래 모양입니다.
+
+```json
+{
+  "id": 2, "kind": "checkin_reminder",
+  "title": "학교 앱에서 입실 확인을 해 주세요",
+  "body": "A-01 좌석은 14:20까지 학교 좌석 앱에서 입실 확인을 해야 합니다. ...",
+  "reference_at": "2026-12-02T14:20:00+09:00",
+  "created_at": "2026-12-02T14:10:00+09:00",
+  "read_at": null, "valid": true
+}
+```
+
+| kind | 언제 생기나 | reference_at |
+| --- | --- | --- |
+| `usage_started` | '배정 완료' | 없음 |
+| `checkin_reminder` | 등록 10분 뒤(입실 확인 마감 전까지) | 입실 확인 마감 |
+| `end_reminder` | 종료 30분 전(연장할 때마다 새로) | 그때의 종료 시각 |
+| `usage_extended` | '연장 완료' | 없음 |
+| `usage_ended` | '반납 완료', 만료, 폐관 종료 | 없음 |
+
+- `valid`: 효력입니다. 예고(`reference_at`이 있는 알림)는 기록이 활성이고, 지금이 `reference_at` 전이고, `reference_at`이 기록의 지금 값과 같을 때만 `true`입니다. 예를 들어 연장하면 이전 종료 예고는 `false`가 됩니다([ADR 0025](adr/0025-reminder-timing-and-effect.md)).
+- `unread_count`(배지 수): 읽지 않았고 `valid`가 `true`인 알림 수입니다.
+
+### GET /me/notifications
+
+헤더 `X-Student-No`. 최근 50건(새 알림부터) `{server_now, unread_count, notifications}`입니다.
+
+### PATCH /me/notifications/{id}/read
+
+헤더 `X-Student-No`. 알림 하나를 읽음으로 표시하고 `{server_now, notification, unread_count}`를 돌려줍니다. 이미 읽었으면 처음 읽은 시각을 유지합니다. 다른 학생의 알림이면 404 `NOTIFICATION_NOT_FOUND`입니다.
+
+### POST /me/notifications/read-all
+
+헤더 `X-Student-No`. 읽지 않은 알림을 모두 읽음으로 표시하고 `{server_now, updated, unread_count}`를 돌려줍니다.
+
+## 시연 도구(DEMO_MODE 전용)
+
+### POST /demo/clock
+
+시연 시계를 옮깁니다([ADR 0026](adr/0026-demo-clock-api.md)). 본문은 둘 가운데 하나만 줍니다.
+
+- `{"advance_minutes": 10}`: 지금 시각에서 옮길 분(음수면 뒤로)
+- `{"set_to": "2026-12-02T17:30:00+09:00"}`: 옮길 시각(시간대 필수)
+
+옮긴 직후 새 시각으로 정리 작업(tick)과 좌석 현황 갱신을 한 번씩 하고 결과를 돌려줍니다.
+
+```json
+{
+  "server_now": "2026-12-02T14:10:00+09:00",
+  "offset_seconds": 600,
+  "tick": {"ended": 0, "checkin_reminders": 1, "end_reminders": 0}
+}
+```
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 403 | `DEMO_MODE_REQUIRED` | DEMO_MODE가 아님 |
+| 409 | `CLOCK_MOVE_TOO_FAR` | `set_to`가 지금에서 7일 넘게 떨어짐 |
+| 422 | `INVALID_REQUEST` | 둘 다 주거나 둘 다 없음, `advance_minutes`가 ±7일을 넘음, `set_to`에 시간대 없음 |

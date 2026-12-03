@@ -58,7 +58,7 @@ AI 없이도 "빈자리 조회 → '배정 완료' → 알림 → '연장 완료
 - [x] 정리 작업(tick): 15초 주기·멱등, 등록 10분 뒤 입실 확인 알림, 종료 30분 전 예고, 만료·폐관 종료 기록
 - [x] 알림 조회와 읽음 처리: GET /me/notifications, PATCH /me/notifications/{id}/read, POST /me/notifications/read-all, reference_at으로 효력 판정
 - [x] 시연 시계: POST /demo/clock(DEMO_MODE 전용, 조정 직후 tick 1회)
-- [ ] API 문서: docs/api.md에 STEP 1 API 계약 정리
+- [x] API 문서: docs/api.md에 STEP 1 API 계약 정리
 
 ### 실행 환경과 화면
 
