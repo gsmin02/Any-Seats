@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI
 from psycopg_pool import ConnectionPool
 
-from app.api import notifications, opening_hours, seats, usages
+from app.api import demo, notifications, opening_hours, seats, usages
 from app.api.errors import install_error_handlers
 from app.background import run_periodically
 from app.clock import Clock, load_demo_offset
@@ -86,4 +86,5 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.include_router(seats.router)
     app.include_router(usages.router)
     app.include_router(notifications.router)
+    app.include_router(demo.router)
     return app
