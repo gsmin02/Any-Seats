@@ -19,3 +19,7 @@ class RuleViolation(ApiError):
 
 class NotFound(ApiError):
     status_code = 404
+
+
+class Forbidden(ApiError):
+    status_code = 403

@@ -53,7 +53,7 @@ class Usage:
     end_reason: str | None
 
 
-def _settle_member(conn: psycopg.Connection, student_no: str, now: datetime) -> int | None:
+def settle_member(conn: psycopg.Connection, student_no: str, now: datetime) -> int | None:
     """학번의 회원을 찾아 종료 시각이 지난 기록을 끝낸다.
 
     따로 확정하므로 뒤이은 요청이 거절돼도 만료 정리는 남는다. 회원이 없으면 None.
@@ -73,7 +73,7 @@ def get_usage(conn: psycopg.Connection, usage_id: int) -> Usage | None:
 
 def my_active_usage(conn: psycopg.Connection, student_no: str, now: datetime) -> Usage | None:
     """학생의 활성 이용. 종료 시각이 지난 기록은 먼저 끝내므로 돌려주지 않는다."""
-    member_id = _settle_member(conn, student_no, now)
+    member_id = settle_member(conn, student_no, now)
     if member_id is None:
         return None
     row = conn.execute(
@@ -97,7 +97,7 @@ def start_usage(
 
     회원 생성과 이름 변경은 기록과 같은 트랜잭션에 두어, 거절된 요청은 회원을 남기지 않는다.
     """
-    _settle_member(conn, student_no, now)
+    settle_member(conn, student_no, now)
     seat = conn.execute("SELECT id, enabled FROM seats WHERE seat_no = %s", (seat_no,)).fetchone()
     if seat is None:
         raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
@@ -154,7 +154,7 @@ def _lock_own_usage(
     conn: psycopg.Connection, student_no: str, usage_id: int, now: datetime
 ) -> Usage:
     """종료 시각이 지난 기록을 먼저 끝낸 뒤 학생 본인의 이용 기록을 잠그고 읽는다."""
-    _settle_member(conn, student_no, now)
+    settle_member(conn, student_no, now)
     row = conn.execute(
         _USAGE_SELECT
         + """
