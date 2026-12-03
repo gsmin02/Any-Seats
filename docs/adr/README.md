@@ -29,4 +29,4 @@
 | [0022](0022-backend-tooling.md) | 백엔드 개발 도구 | 채택됨 |
 | [0023](0023-usage-api-details.md) | 이용 기록 API 세부: 학번 헤더, 오류 형식, 지연 만료 | 채택됨 |
 | [0024](0024-extension-decision-order.md) | '연장 완료' 인정 조건과 거절 사유의 순서 | 채택됨 |
-| [0025](0025-reminder-timing-and-effect.md) | 시간형 알림의 발송 조건 | 채택됨 |
+| [0025](0025-reminder-timing-and-effect.md) | 시간형 알림의 발송 조건과 효력 판정 | 채택됨 |

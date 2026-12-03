@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi.testclient import TestClient
 
 from app.domain.policy import Policy
+from app.services.tick import TickResult, run_tick
 
 SEOUL = ZoneInfo("Asia/Seoul")
 
@@ -46,6 +47,12 @@ def set_seat_status(db, available: set[str], observed_at: datetime) -> None:
 class ApiHarness:
     client: TestClient
     time: "FakeTime"
+
+    def tick_at(self, when: datetime) -> TickResult:
+        """시각을 when으로 옮기고 정리 작업(tick)을 한 번 실행한다."""
+        self.time.set(when)
+        app = self.client.app
+        return run_tick(app.state.pool, app.state.clock.now())
 
 
 class FakeTime:
