@@ -18,4 +18,22 @@
 
 ## STEP 1 — Ollama 응답 시간
 
-측정 전입니다.
+2026-12-04에 Apple M5의 Docker 환경(10 vCPU, 약 7.75 GiB)에서 Ollama 0.40.19와
+`qwen2.5:3b`(`357c53fb659c`, CPU 100%)를 사용했습니다.
+
+모델을 예열한 다음 같은 Compose 네트워크의 app-server에서 짧은 한국어 질의 12개를
+차례로 보냈습니다. `/api/generate`의 비스트리밍 요청 시작부터 응답 본문 수신 완료까지를
+재었습니다. 출력은 최대 32토큰으로 제한했고, p95는 오름차순에서 `ceil(n × 0.95)`번째 값입니다.
+
+| 유효 표본 | 평균 | p95 | 최솟값 | 예열 요청(제외) |
+| ---: | ---: | ---: | ---: | ---: |
+| 12건 | 0.949초 | 1.362초 | 0.394초 | 9.242초 |
+
+표본(초)은 질의 순서대로 `0.926, 1.362, 1.190, 0.716, 0.651, 1.227, 0.682, 0.995, 0.394, 0.968, 1.110, 1.168`입니다.
+STEP 2에서 검색·도구 호출·답변 생성이 포함된 챗봇 전체 지연과 도구 정확도를 별도로 잽니다.
+
+```sh
+docker compose up --wait
+docker compose exec ollama ollama pull qwen2.5:3b
+docker compose exec -T app-server python - < scripts/measure_ollama.py
+```
