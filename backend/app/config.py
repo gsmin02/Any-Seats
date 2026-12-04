@@ -2,6 +2,9 @@
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
+
+from psycopg.conninfo import make_conninfo
 
 
 def _flag(value: str) -> bool:
@@ -13,11 +16,23 @@ class Settings:
     database_url: str
     demo_mode: bool = False
     background_jobs: bool = True
+    reader_database_url: str | None = None
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen2.5:3b"
+    library_docs: Path = Path(__file__).resolve().parents[2] / "docs" / "library"
 
     @classmethod
     def from_env(cls) -> "Settings":
+        reader_url = os.environ.get("READER_DATABASE_URL")
+        password = os.environ.get("READONLY_DB_PASSWORD")
+        if reader_url and password:
+            reader_url = make_conninfo(reader_url, password=password)
         return cls(
             database_url=os.environ["DATABASE_URL"],
             demo_mode=_flag(os.environ.get("DEMO_MODE", "false")),
             background_jobs=_flag(os.environ.get("BACKGROUND_JOBS", "true")),
+            reader_database_url=reader_url,
+            ollama_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
+            ollama_model=os.environ.get("OLLAMA_MODEL", "qwen2.5:3b"),
+            library_docs=Path(os.environ.get("LIBRARY_DOCS", cls.library_docs)),
         )

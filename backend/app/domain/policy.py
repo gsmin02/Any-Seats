@@ -25,7 +25,7 @@ def load_policy(conn: psycopg.Connection) -> Policy:
         SELECT regular_open, regular_close, usage_duration, checkin_deadline_after,
                checkin_reminder_after, end_reminder_before, extension_window,
                extension_length, max_extensions
-        FROM library_settings
+        FROM v_library_settings
         """
     ).fetchone()
     return Policy(**row)

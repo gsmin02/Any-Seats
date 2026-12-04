@@ -34,11 +34,10 @@ def _status(enabled: bool, occupied: bool | None) -> str:
 def load_seats(conn: psycopg.Connection) -> list[SeatState]:
     rows = conn.execute(
         """
-        SELECT s.seat_no, s.zone, s.row_no, s.col_no, s.is_window, s.has_outlet,
-               s.has_partition, s.enabled, st.occupied, st.observed_at
-        FROM seats s
-        LEFT JOIN seat_status st ON st.seat_id = s.id
-        ORDER BY s.seat_no
+        SELECT seat_no, zone, row_no, col_no, is_window, has_outlet,
+               has_partition, enabled, occupied, observed_at
+        FROM v_seat_availability
+        ORDER BY seat_no
         """
     ).fetchall()
     return [
