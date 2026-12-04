@@ -12,7 +12,8 @@
 
 ## 화면 요약
 
-모바일 단일 화면(최대 너비 430px)에 하단 탭 4개와 상단 알림 벨을 둡니다. 스크린샷은 구현 단계에서 추가합니다.
+모바일 단일 화면(최대 너비 430px)에 하단 탭 4개와 상단 알림 벨을 둡니다.
+STEP 1 화면은 [시연 검증 기록](docs/evaluation.md#step-1--화면-검증)에서 볼 수 있습니다.
 
 | 화면 | 내용 |
 | --- | --- |
@@ -48,7 +49,23 @@ flowchart LR
 
 ## 실행 방법
 
-걷는 뼈대(STEP 1)를 구현하면서 `docker compose up` 기준으로 채웁니다.
+Docker와 Docker Compose가 필요합니다. 로컬 시연은 저장소 루트에서 시작합니다.
+
+```sh
+docker compose up --build --wait
+```
+
+[http://localhost:8080](http://localhost:8080)에서 화면을 엽니다. 포트와 시연 모드는
+`.env.example`을 `.env`로 복사해 바꿀 수 있습니다. 기본 구성에서는 가상 학번과 이름을 사용해 주세요.
+API 계약은 [docs/api.md](docs/api.md)에서 확인할 수 있습니다.
+
+모델 평가나 STEP 2 개발 시 대화 모델을 받습니다.
+
+```sh
+docker compose exec ollama ollama pull qwen2.5:3b
+```
+
+`docker compose down`으로 서비스를 종료해도 PostgreSQL과 Ollama의 데이터는 보존됩니다.
 
 ## 문서
 

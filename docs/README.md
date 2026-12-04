@@ -62,17 +62,17 @@ AI 없이도 "빈자리 조회 → '배정 완료' → 알림 → '연장 완료
 
 ### 실행 환경과 화면
 
-- [ ] 모바일 화면 골격: React + Vite + TypeScript + Tailwind CSS + shadcn/ui, 최대 너비 430px, 하단 4탭, 학번·이름 간이 입력, 틸 그린·Pretendard
-- [ ] Docker Compose: web(Nginx + React 빌드)·app-server·postgres·ollama 기동, web에서 API 호출
-- [ ] 홈 화면: 운영 상태, 잔여석, 내 이용 타이머
-- [ ] 배치도 화면: 조건 필터 → 좌석 선택 → '학교 앱에서 배정 후 배정 완료' 시트
-- [ ] 내 이용 화면: 남은 시간, '연장 완료'·'반납 완료'
-- [ ] 알림 벨: 배지(유효한 미읽음 수)와 알림 목록, 항목 읽음 처리, 15초 폴링
+- [x] 모바일 화면 골격: React + Vite + TypeScript + Tailwind CSS + shadcn/ui, 최대 너비 430px, 하단 4탭, 학번·이름 간이 입력, 틸 그린·Pretendard
+- [x] Docker Compose: web(Nginx + React 빌드)·app-server·postgres·ollama 기동, web에서 API 호출
+- [x] 홈 화면: 운영 상태, 잔여석, 내 이용 타이머
+- [x] 배치도 화면: 조건 필터 → 좌석 선택 → '학교 앱에서 배정 후 배정 완료' 시트
+- [x] 내 이용 화면: 남은 시간, '연장 완료'·'반납 완료'
+- [x] 알림 벨: 배지(유효한 미읽음 수)와 알림 목록, 항목 읽음 처리, 15초 폴링
 
 ### 측정과 확인
 
-- [ ] Ollama 응답 시간 측정: qwen2.5:3b 짧은 질의 10회 이상, 평균·p95를 docs/evaluation.md에 기록
-- [ ] 화면 한 바퀴 확인: 배정 완료 → 시연 시계 +10분 → 알림 → 연장 완료 → 반납 완료, 스크린샷
+- [x] Ollama 응답 시간 측정: qwen2.5:3b 짧은 질의 10회 이상, 평균·p95를 docs/evaluation.md에 기록
+- [x] 화면 한 바퀴 확인: 배정 완료 → 시연 시계 +10분 → 알림 → 연장 완료 → 반납 완료, 스크린샷
 
 ## STEP 2 — 챗봇과 알림
 
