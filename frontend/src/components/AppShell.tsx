@@ -1,6 +1,7 @@
 import { Armchair, Clock3, House, LayoutGrid, MessageCircle } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { NotificationBell } from '@/components/NotificationBell'
 import { StudentButton } from '@/components/StudentSheet'
 
 const TABS = [
@@ -26,6 +27,7 @@ export function AppShell() {
         </Link>
         <div className="flex items-center gap-1">
           <StudentButton />
+          <NotificationBell />
         </div>
       </header>
 
