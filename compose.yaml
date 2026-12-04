@@ -1,0 +1,52 @@
+name: any-seats
+
+services:
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      app-server:
+        condition: service_healthy
+
+  app-server:
+    build: ./backend
+    environment:
+      DATABASE_URL: host=postgres
+      PGDATABASE: ${POSTGRES_DB:-anyseats}
+      PGUSER: ${POSTGRES_USER:-anyseats}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      DEMO_MODE: ${DEMO_MODE:-true}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-anyseats}
+      POSTGRES_USER: ${POSTGRES_USER:-anyseats}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:-change-me-readonly}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  postgres-data:
+  ollama-models:

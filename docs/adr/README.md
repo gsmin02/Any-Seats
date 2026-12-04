@@ -32,3 +32,4 @@
 | [0025](0025-reminder-timing-and-effect.md) | 시간형 알림의 발송 조건과 효력 판정 | 채택됨 |
 | [0026](0026-demo-clock-api.md) | 시연 시계 API 세부 | 채택됨 |
 | [0027](0027-frontend-tooling.md) | 프런트엔드 개발 도구 | 채택됨 |
+| [0028](0028-compose-startup.md) | Compose 기동과 API 프록시 | 채택됨 |
