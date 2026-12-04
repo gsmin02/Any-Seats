@@ -62,7 +62,7 @@ AI 없이도 "빈자리 조회 → '배정 완료' → 알림 → '연장 완료
 
 ### 실행 환경과 화면
 
-- [ ] 모바일 화면 골격: React + Vite + TypeScript + Tailwind CSS + shadcn/ui, 최대 너비 430px, 하단 4탭, 학번·이름 간이 입력, 틸 그린·Pretendard
+- [x] 모바일 화면 골격: React + Vite + TypeScript + Tailwind CSS + shadcn/ui, 최대 너비 430px, 하단 4탭, 학번·이름 간이 입력, 틸 그린·Pretendard
 - [ ] Docker Compose: web(Nginx + React 빌드)·app-server·postgres·ollama 기동, web에서 API 호출
 - [ ] 홈 화면: 운영 상태, 잔여석, 내 이용 타이머
 - [ ] 배치도 화면: 조건 필터 → 좌석 선택 → '학교 앱에서 배정 후 배정 완료' 시트

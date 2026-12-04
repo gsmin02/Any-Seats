@@ -1,0 +1,105 @@
+// app-server 응답 형식(docs/api.md). 시각은 모두 서울 시각 ISO 8601 문자열이다.
+
+export type SeatStatus = 'available' | 'occupied' | 'unknown' | 'disabled'
+
+export interface Seat {
+  seat_no: string
+  zone: string
+  row: number
+  col: number
+  window: boolean
+  outlet: boolean
+  partition: boolean
+  status: SeatStatus
+}
+
+export interface SeatsResponse {
+  server_now: string
+  status_updated_at: string | null
+  stale: boolean
+  summary: {
+    total: number
+    available: number
+    available_window: number
+    available_outlet: number
+    available_partition: number
+  }
+  seats: Seat[]
+}
+
+/** 조건 검색 조건. true면 그 속성이 있는 좌석만, 없으면 따지지 않는다. */
+export interface SeatConditions {
+  window?: boolean
+  outlet?: boolean
+  partition?: boolean
+}
+
+export interface AvailableSeatsResponse {
+  server_now: string
+  status_updated_at: string | null
+  stale: boolean
+  warning: string | null
+  matched_count: number
+  seats: Seat[]
+}
+
+export interface OpeningHoursResponse {
+  server_now: string
+  is_open: boolean
+  closes_at: string | null
+  next_opens_at: string | null
+  regular_hours: { open: string; close: string }
+}
+
+export interface Usage {
+  id: number
+  seat_no: string
+  status: 'ACTIVE' | 'ENDED'
+  started_at: string
+  ends_at: string
+  checkin_deadline: string
+  extension_count: number
+  ended_at: string | null
+  end_reason: 'RETURNED' | 'EXPIRED' | 'CLOSED' | null
+}
+
+export interface UsageResponse {
+  server_now: string
+  usage: Usage
+}
+
+export interface MyUsageResponse {
+  server_now: string
+  usage: Usage | null
+}
+
+export type NotificationKind =
+  | 'usage_started'
+  | 'checkin_reminder'
+  | 'end_reminder'
+  | 'usage_extended'
+  | 'usage_ended'
+
+export interface AppNotification {
+  id: number
+  kind: NotificationKind
+  title: string
+  body: string
+  reference_at: string | null
+  created_at: string
+  read_at: string | null
+  /** 효력. 연장 등으로 효력을 잃은 예고는 false이고 배지에서 빠진다. */
+  valid: boolean
+}
+
+export interface NotificationsResponse {
+  server_now: string
+  unread_count: number
+  notifications: AppNotification[]
+}
+
+export interface NotificationReadResponse {
+  server_now: string
+  notification: AppNotification
+  unread_count: number
+}
