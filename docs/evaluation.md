@@ -37,3 +37,19 @@ docker compose up --wait
 docker compose exec ollama ollama pull qwen2.5:3b
 docker compose exec -T app-server python - < scripts/measure_ollama.py
 ```
+
+## STEP 1 — 화면 검증
+
+Docker Compose에서 띄운 서비스를 Orca 브라우저의 390×844 모바일 뷰포트로 검증했습니다.
+평시 14:00에 가상 학생으로 시작하고, 시연 시계는 `POST /api/demo/clock`으로 옮겼습니다.
+
+| 화면 | 확인 내용 |
+| --- | --- |
+| [홈](screenshots/step-1/home.png) | 22:00 폐관, 80석 중 잔여석과 현황 갱신 시각 |
+| [배정 완료](screenshots/step-1/assignment.png) | 창가·콘센트 조건 검색, A-01석 선택, 학번·이름 입력, 종료 시각 18:00 |
+| [입실 확인 알림](screenshots/step-1/reminder.png) | +10분 이동으로 입실 알림 1건, 15초 폴링으로 배지 갱신, 읽음 처리 후 배지 수 감소 |
+| [연장 완료](screenshots/step-1/extension.png) | 17:31로 이동해 종료 예고 생성 후 20:00로 연장, 이전 예고 `valid=false` |
+| [반납 완료](screenshots/step-1/returned.png) | 내 이용에서 활성 기록이 사라지고 반납 알림이 추가됨 |
+
+백엔드 pytest 155개(실제 PostgreSQL)와 프런트엔드 Vitest 14개가 통과했습니다.
+동시 등록 테스트에서는 한 학번의 요청 10건 중 1건이 성공하고 9건이 `409`로 거절됐습니다.
