@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useMyUsage, useOpeningHours, useSeats } from '@/hooks/queries'
 import { useServerNow } from '@/hooks/use-server-now'
-import { errorMessage } from '@/lib/api'
+import { errorMessage, serverNow } from '@/lib/api'
 import { useStudent } from '@/lib/student'
 import { formatClosing, formatDayTime, formatRemaining } from '@/lib/time'
 import type { OpeningHoursResponse } from '@/lib/types'
@@ -41,7 +41,7 @@ export function HomePage() {
           {hours.isError ? (
             <p role="alert" className="text-sm">{errorMessage(hours.error)}</p>
           ) : opening?.closes_at ? (
-            <p className="text-3xl font-bold tracking-tight">{formatClosing(opening.closes_at, Date.parse(opening.server_now))}까지 운영</p>
+            <p className="text-3xl font-bold tracking-tight">{formatClosing(opening.closes_at, serverNow())}까지 운영</p>
           ) : opening?.next_opens_at ? (
             <p className="text-3xl font-bold tracking-tight">{formatDayTime(opening.next_opens_at)} 개방</p>
           ) : (

@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI
 from psycopg_pool import ConnectionPool
 
 from app.api import admin, chat, demo, notifications, opening_hours, seats, usages
+from app.api.demo import clock_lock
 from app.api.errors import install_error_handlers
 from app.background import run_periodically
 from app.chat.agent import LibraryAgent, connect_tools
@@ -33,10 +34,12 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     seat_provider = MockSeatStatusProvider(pool)
 
     def refresh_seats() -> None:
-        refresh_seat_status(pool, seat_provider, clock.now())
+        with clock_lock:
+            refresh_seat_status(pool, seat_provider, clock.now())
 
     def tick() -> None:
-        run_tick(pool, clock.now())
+        with clock_lock:
+            run_tick(pool, clock.now())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

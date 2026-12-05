@@ -33,7 +33,7 @@ def test_reset_clears_records_and_restores_real_clock(api, db):
     saved = db.execute("SELECT demo_clock_offset FROM library_settings").fetchone()
     assert saved["demo_clock_offset"] == timedelta(0)
     assert db.execute("SELECT count(*) AS n FROM seats").fetchone()["n"] == 80
-    assert api.client.app.state.chat.history == {}
+    assert len(api.client.app.state.chat.history) == 0
     seats = api.client.get("/seats").json()
     assert seats["stale"] is False
     assert seats["status_updated_at"] == "2026-12-02T14:00:00+09:00"

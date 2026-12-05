@@ -17,7 +17,8 @@ MAX_MOVE = timedelta(days=7)
 _MAX_MINUTES = int(MAX_MOVE.total_seconds() // 60)
 
 # 버튼을 연달아 눌러 요청이 겹쳐도 이동이 빠지거나 저장값과 메모리 시계가 어긋나지 않게 한다.
-_move_lock = threading.Lock()
+# 주기 작업도 이 잠금 안에서 시각을 읽어, 옮기기 전 시각으로 초기화 뒤의 데이터를 만들지 않는다.
+clock_lock = threading.Lock()
 
 router = APIRouter(prefix="/demo", tags=["시연"])
 
@@ -65,7 +66,7 @@ def change_clock(change: ClockChange, request: Request) -> ClockResponse:
     state = request.app.state
     clock = state.clock
     _require_demo_mode(clock)
-    with _move_lock:
+    with clock_lock:
         before = clock.now()
         target = change.set_to or before + timedelta(minutes=change.advance_minutes)
         if abs(target - before) > MAX_MOVE:
@@ -97,13 +98,13 @@ def reset_demo(request: Request) -> ResetResponse:
     state = request.app.state
     clock = state.clock
     _require_demo_mode(clock)
-    with _move_lock:
+    with clock_lock:
         with state.pool.connection() as conn:
             conn.execute("TRUNCATE notifications, usages, members, exam_periods RESTART IDENTITY")
             save_demo_offset(conn, timedelta(0))
         clock.set_offset(timedelta(0))
         if chat := getattr(state, "chat", None):
-            chat.history.clear()
+            chat.reset()
         now = clock.now()
         refresh_seat_status(state.pool, state.seat_provider, now)
     return ResetResponse(server_now=now, offset_seconds=0)

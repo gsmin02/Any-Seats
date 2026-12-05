@@ -42,13 +42,19 @@ class ChatService:
             logger.warning("챗봇 조회 실패", exc_info=True)
             return ChatReply(server_now=now)
 
-        turns = self.history.get(student_no, [])
+        # 시연 데이터 초기화가 기록을 통째로 바꿔도 이 요청은 읽은 기록 하나에만 쓴다.
+        history = self.history
+        turns = history.get(student_no, [])
         response = {"role": "assistant", "content": reply.answer}
-        self.history[student_no] = [*turns, question, response][-2 * MAX_TURNS :]
-        self.history.move_to_end(student_no)
-        if len(self.history) > MAX_SESSIONS:
-            self.history.popitem(last=False)
+        history[student_no] = [*turns, question, response][-2 * MAX_TURNS :]
+        history.move_to_end(student_no)
+        if len(history) > MAX_SESSIONS:
+            history.popitem(last=False)
         return reply
+
+    def reset(self) -> None:
+        """대화 기록을 모두 버린다. 진행 중인 요청은 이전 기록에 써서 새 기록에 남지 않는다."""
+        self.history = OrderedDict()
 
 
 @router.post("/chat")

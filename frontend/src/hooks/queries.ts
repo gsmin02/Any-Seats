@@ -145,7 +145,8 @@ export function useMarkAllRead(studentNo: string | undefined) {
 
 export function useExamPeriods(adminToken: string) {
   return useQuery({
-    queryKey: ['admin', adminToken, 'exam-periods'],
+    // 토큰은 캐시 키에 넣지 않는다. 토큰을 바꾸면 화면이 ['admin'] 캐시를 지운다.
+    queryKey: ['admin', 'exam-periods'],
     queryFn: () => api<ExamPeriodsResponse>('/admin/exam-periods', { adminToken }),
     enabled: Boolean(adminToken),
     retry: false,

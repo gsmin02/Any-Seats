@@ -89,7 +89,14 @@ def create_period(
     return ExamPeriod(**row)
 
 
-def _lock_period(conn: psycopg.Connection, period_id: int) -> ExamPeriod:
+def _lock_period(conn: psycopg.Connection, period_id: int, now: datetime) -> ExamPeriod:
+    """종료 시각이 지난 기록을 먼저 끝내 확정한 뒤 기간 행을 잠근다.
+
+    이용 기록을 고치는 일을 기간 잠금 전에 마쳐야 '연장 완료'(이용 기록 → 기간 순으로 잠금)와
+    잠금 순서가 엇갈리지 않는다.
+    """
+    with conn.transaction():
+        end_due_usages(conn, now)
     row = conn.execute(_SELECT + "WHERE id = %s FOR UPDATE", (period_id,)).fetchone()
     if row is None:
         raise NotFound("EXAM_PERIOD_NOT_FOUND", "시험기간을 찾을 수 없습니다.")
@@ -100,7 +107,6 @@ def _reject_conflicts(
     conn: psycopg.Connection, period_id: int, replacement: Interval | None, now: datetime
 ) -> None:
     """기간을 바꾸거나 지운 일정에서 활성 이용의 종료 시각이 첫 폐관을 넘으면 거절한다."""
-    end_due_usages(conn, now)
     rows = conn.execute(
         "SELECT starts_at, ends_at FROM exam_periods WHERE id <> %s AND ends_at > %s",
         (period_id, now - timedelta(days=1)),
@@ -137,7 +143,7 @@ def replace_period(
     now: datetime,
 ) -> ExamPeriod:
     """기간 범위를 바꾼다. 줄여서 활성 이용과 충돌하면 거절한다(ADR 0031)."""
-    _lock_period(conn, period_id)
+    _lock_period(conn, period_id, now)
     _reject_conflicts(conn, period_id, Interval(starts_at, ends_at), now)
     try:
         with conn.transaction():
@@ -155,7 +161,7 @@ def replace_period(
 
 def delete_period(conn: psycopg.Connection, period_id: int, now: datetime) -> ExamPeriod:
     """기간을 지운다. 이 기간에 기대어 남은 활성 이용이 있으면 거절한다(ADR 0031)."""
-    period = _lock_period(conn, period_id)
+    period = _lock_period(conn, period_id, now)
     _reject_conflicts(conn, period_id, None, now)
     conn.execute("DELETE FROM exam_periods WHERE id = %s", (period_id,))
     return period

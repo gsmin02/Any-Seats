@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { CalendarRange, KeyRound, LayoutGrid, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
@@ -7,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useDeleteExamPeriod, useExamPeriods, useHealth, useRegisterExamPeriod, useSeats } from '@/hooks/queries'
-import { useServerNow } from '@/hooks/use-server-now'
-import { ApiError, errorMessage } from '@/lib/api'
+import { ApiError, errorMessage, serverNow } from '@/lib/api'
 import { formatDayTime, seoulDate } from '@/lib/time'
 
 const TOKEN_KEY = 'anyseats.admin-token'
@@ -32,9 +32,11 @@ function storeToken(token: string) {
 export function AdminPage() {
   const [token, setToken] = useState(loadToken)
   const demo = useHealth().data?.demo_mode
+  const client = useQueryClient()
 
   function saveToken(value: string) {
     storeToken(value)
+    client.removeQueries({ queryKey: ['admin'] })
     setToken(value)
   }
 
@@ -101,12 +103,15 @@ function TokenSection({ token, onSave }: { token: string; onSave: (token: string
 }
 
 function ExamPeriodSection({ token, onInvalidToken }: { token: string; onInvalidToken: () => void }) {
-  const now = useServerNow(60_000)
   const periods = useExamPeriods(token)
   const register = useRegisterExamPeriod(token)
   const remove = useDeleteExamPeriod(token)
-  const [startDate, setStartDate] = useState(() => seoulDate(now))
-  const [endDate, setEndDate] = useState(() => seoulDate(now, 4))
+  // 손대기 전에는 서버(시연) 시계 기준 오늘부터 닷새를 기본값으로 보여 준다.
+  // 응답을 받을 때마다 serverNow()가 서버 시각에 맞춰지므로 렌더할 때 계산한다.
+  const [startInput, setStartDate] = useState('')
+  const [endInput, setEndDate] = useState('')
+  const startDate = startInput || seoulDate(serverNow())
+  const endDate = endInput || seoulDate(serverNow(), 4)
   const [note, setNote] = useState('')
   const [confirmId, setConfirmId] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
