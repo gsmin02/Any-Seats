@@ -86,4 +86,4 @@ class LibraryIndex:
         ):
             if keywords[index] > 0:
                 scores[index] += 0.3 / (60 + rank)
-        return [self.passages[index] for index in sorted(scores, key=scores.get, reverse=True)[:3]]
+        return [self.passages[index] for index in sorted(scores, key=scores.get, reverse=True)[:5]]

@@ -83,6 +83,7 @@ class LibraryAgent:
             citation = faq_citation(question)
             if citation and any(passage["citation"] == citation for passage in passages):
                 return citation, results
+            passages = passages[:3]
             options = "\n".join(
                 f"{index}: {passage['text']}" for index, passage in enumerate(passages, 1)
             )
