@@ -54,6 +54,10 @@
 | `closes_at` | 열려 있으면 첫 폐관 시각, 닫혀 있으면 `null` |
 | `next_opens_at` | 닫혀 있으면 다음 개방 시각, 열려 있으면 `null` |
 | `regular_hours` | 평소 운영 시간 `{"open": "07:00", "close": "22:00"}` |
+| `mode` | `exam`(지금이 관리자가 등록한 시험기간 안) 또는 `regular`(평시) |
+| `exam_periods` | 진행 중이거나 앞으로 올 시험기간 `[{"starts_at", "ends_at"}]`(시작 순) |
+
+첫 폐관은 평소 개방 구간과 등록된 시험기간을 합친 연속 구간이 끝나는 시각입니다. 자정을 넘어 이어질 수 있습니다. 규정 문서 [문서 3]은 시험기간 운영의 예시 설명이고, 실제 계산에는 관리자 API로 등록한 기간만 씁니다.
 
 ## 좌석
 
@@ -208,9 +212,15 @@
 
 등록된 기간 전체를 시작 순으로 `{server_now, exam_periods}`에 담아 돌려줍니다.
 
+### PUT /admin/exam-periods/{id}
+
+기간 범위를 바꿉니다. 본문은 등록과 같고 `{server_now, exam_period}`를 돌려줍니다.
+
 ### DELETE /admin/exam-periods/{id}
 
 기간을 지우고 `{server_now, exam_period}`(지운 기간)를 돌려줍니다.
+
+수정·삭제 전에는 바뀐 일정으로 지금의 첫 폐관을 다시 계산합니다. 이용 중인 기록의 종료 시각이 그보다 늦으면 409 `EXAM_PERIOD_IN_USE`로 거절합니다. 응답의 `conflicts`는 충돌 건수, `available_from`은 가장 늦은 종료 시각입니다.
 
 | 상태 | code | 경우 |
 | --- | --- | --- |
@@ -218,6 +228,7 @@
 | 403 | `ADMIN_DISABLED` | 서버에 `ADMIN_TOKEN`이 설정되지 않음 |
 | 404 | `EXAM_PERIOD_NOT_FOUND` | 없는 기간 |
 | 409 | `EXAM_PERIOD_OVERLAP` | 이미 있는 기간과 겹침(`conflicting_id` 포함) |
+| 409 | `EXAM_PERIOD_IN_USE` | 줄이거나 지우면 이용 중인 기록이 폐관 뒤로 남음(`conflicts`, `available_from` 포함) |
 | 422 | `INVALID_REQUEST` | 두 쌍을 함께 주거나 한 쌍을 다 주지 않음, 끝이 시작보다 앞섬, 시각에 시간대 없음 |
 
 ## 시연 도구(DEMO_MODE 전용)

@@ -1,9 +1,10 @@
-"""관리자 API(ADR 0014·0031): 시험기간 등록·조회·삭제. ADMIN_TOKEN 헤더 하나로만 막는다(시연용)."""
+"""관리자 API(ADR 0014·0031): 시험기간 등록·조회·수정·삭제. ADMIN_TOKEN 헤더로만 막는다."""
 
 import hmac
 from datetime import date, datetime
 from typing import Annotated
 
+import psycopg
 from fastapi import APIRouter, Depends, Header, Request
 from psycopg_pool import ConnectionPool
 from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints, model_validator
@@ -11,7 +12,13 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints, mo
 from app.deps import get_now, get_pool
 from app.domain.policy import load_policy
 from app.errors import Forbidden, Unauthorized
-from app.services.exam_periods import create_period, date_range, delete_period, list_periods
+from app.services.exam_periods import (
+    create_period,
+    date_range,
+    delete_period,
+    list_periods,
+    replace_period,
+)
 
 
 def require_admin(
@@ -77,6 +84,12 @@ class ExamPeriodsResponse(BaseModel):
     exam_periods: list[ExamPeriodView]
 
 
+def _range(conn: psycopg.Connection, body: ExamPeriodInput) -> tuple[datetime, datetime]:
+    if body.start_date:
+        return date_range(body.start_date, body.end_date, load_policy(conn))
+    return body.starts_at, body.ends_at
+
+
 @router.post("/exam-periods", status_code=201)
 def register_exam_period(
     body: ExamPeriodInput,
@@ -85,10 +98,7 @@ def register_exam_period(
 ) -> ExamPeriodResponse:
     """시험기간을 등록한다. 이미 있는 기간과 겹치면 409."""
     with pool.connection() as conn:
-        if body.start_date:
-            starts_at, ends_at = date_range(body.start_date, body.end_date, load_policy(conn))
-        else:
-            starts_at, ends_at = body.starts_at, body.ends_at
+        starts_at, ends_at = _range(conn, body)
         period = create_period(conn, starts_at, ends_at, body.note or None, now)
     return ExamPeriodResponse(server_now=now, exam_period=ExamPeriodView.model_validate(period))
 
@@ -106,13 +116,27 @@ def get_exam_periods(
     )
 
 
+@router.put("/exam-periods/{period_id}")
+def update_exam_period(
+    period_id: int,
+    body: ExamPeriodInput,
+    now: Annotated[datetime, Depends(get_now)],
+    pool: Annotated[ConnectionPool, Depends(get_pool)],
+) -> ExamPeriodResponse:
+    """기간 범위를 바꾼다. 줄여서 이용 중인 기록의 종료 시각이 폐관 뒤가 되면 409."""
+    with pool.connection() as conn:
+        starts_at, ends_at = _range(conn, body)
+        period = replace_period(conn, period_id, starts_at, ends_at, body.note or None, now)
+    return ExamPeriodResponse(server_now=now, exam_period=ExamPeriodView.model_validate(period))
+
+
 @router.delete("/exam-periods/{period_id}")
 def remove_exam_period(
     period_id: int,
     now: Annotated[datetime, Depends(get_now)],
     pool: Annotated[ConnectionPool, Depends(get_pool)],
 ) -> ExamPeriodResponse:
-    """시험기간을 지우고 지운 기간을 돌려준다."""
+    """시험기간을 지우고 지운 기간을 돌려준다. 이 기간에 기대어 이용 중인 기록이 있으면 409."""
     with pool.connection() as conn:
-        period = delete_period(conn, period_id)
+        period = delete_period(conn, period_id, now)
     return ExamPeriodResponse(server_now=now, exam_period=ExamPeriodView.model_validate(period))

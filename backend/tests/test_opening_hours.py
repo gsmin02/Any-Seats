@@ -60,6 +60,8 @@ def test_opening_hours_api_while_open(db, database_url):
         "closes_at": "2026-12-02T22:00:00+09:00",
         "next_opens_at": None,
         "regular_hours": {"open": "07:00", "close": "22:00"},
+        "mode": "regular",
+        "exam_periods": [],
     }
 
 
