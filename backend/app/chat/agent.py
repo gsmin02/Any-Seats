@@ -13,7 +13,7 @@ from langchain_ollama import ChatOllama
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from app.chat.intent import identify
+from app.chat.intent import FOLLOW_UP, faq_citation, identify
 from app.config import Settings
 
 PROMPT = (
@@ -80,6 +80,9 @@ class LibraryAgent:
             passages = matches["passages"]
             if not passages:
                 return "", results
+            citation = faq_citation(question)
+            if citation and any(passage["citation"] == citation for passage in passages):
+                return citation, results
             options = "\n".join(
                 f"{index}: {passage['text']}" for index, passage in enumerate(passages, 1)
             )
@@ -105,6 +108,9 @@ class LibraryAgent:
             if name == "get_my_usage_status":
                 arguments["student_no"] = student_no
             await call(name, now=now.isoformat(), **arguments)
+            return "", results
+
+        if not FOLLOW_UP.search(question):
             return "", results
 
         @tool
