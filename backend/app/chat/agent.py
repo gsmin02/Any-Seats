@@ -13,18 +13,15 @@ from langchain_ollama import ChatOllama
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from app.chat.intent import FOLLOW_UP, faq_citation, identify
 from app.config import Settings
 
-PROMPT = """
-자리있니는 1층 일반열람실 안내 서비스입니다.
-빈자리·조건은 find_available_seats, 현재 운영 시간은 get_operating_hours,
-본인 이용은 get_my_usage_status, 시설이나 규정은 search_library_docs로 매번 확인하세요.
-이전 대화는 생략한 조건을 이해하는 데만 쓰세요.
-학교 앱에서 배정한 뒤 '배정 완료'를 누르도록 안내하세요. 직접 처리했다고 말하지 마세요.
-공식 사실과 시연용 가정을 구별하세요. 규정 검색 결과에서 관련 절이 있으면
-[문서 n §m]을 골라 출력하세요. 근거가 없거나 범위 밖이면 '확인되지 않습니다'라고
-답하세요. 한글 3~4문장 이내로 답하세요.
-""".strip()
+PROMPT = (
+    "1층 일반열람실 안내. 생략한 조건만 이전 문답에서 가져오세요. "
+    "빈자리·현재 운영·내 이용은 매번 조회하고, 규정은 검색해 [문서 n §m]을 골라 주세요. "
+    "공식 안내와 시연 기준을 구분하세요. 학교 앱에서 배정 후 '배정 완료'를 안내하세요. "
+    "직접 처리했다고 말하지 마세요. 근거가 없으면 '확인되지 않습니다'. 최대 네 문장."
+)
 
 
 @asynccontextmanager
@@ -74,6 +71,48 @@ class LibraryAgent:
                 raise RuntimeError(f"MCP 도구 호출 실패: {name}")
             results[name] = response.structuredContent
             return response.structuredContent
+
+        question = messages[-1]["content"]
+        previous_question = messages[-3]["content"] if len(messages) >= 3 else ""
+        name, arguments = identify(question, previous_question)
+        if name == "search_library_docs":
+            matches = await call(name, **arguments)
+            passages = matches["passages"]
+            if not passages:
+                return "", results
+            citation = faq_citation(question)
+            if citation and any(passage["citation"] == citation for passage in passages):
+                return citation, results
+            passages = passages[:3]
+            options = "\n".join(
+                f"{index}: {passage['text']}" for index, passage in enumerate(passages, 1)
+            )
+            choice = await self.model.bind(
+                format={"type": "integer", "enum": list(range(len(passages) + 1))},
+                options={"num_ctx": 4096, "temperature": 0, "num_predict": 6},
+                stream=False,
+            ).ainvoke(
+                [
+                    {
+                        "role": "system",
+                        "content": (
+                            "질문의 답이 들어 있는 근거 번호 하나를 출력하세요. "
+                            "해당 근거가 없으면 0을 출력하세요."
+                        ),
+                    },
+                    {"role": "user", "content": f"질문: {question}\n{options}"},
+                ]
+            )
+            indexes = {str(index): p["citation"] for index, p in enumerate(passages, 1)}
+            return indexes.get(choice.text.strip().rstrip("."), ""), results
+        if name is not None:
+            if name == "get_my_usage_status":
+                arguments["student_no"] = student_no
+            await call(name, now=now.isoformat(), **arguments)
+            return "", results
+
+        if not FOLLOW_UP.search(question):
+            return "", results
 
         @tool
         async def search_library_docs(query: str) -> dict:

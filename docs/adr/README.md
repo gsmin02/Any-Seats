@@ -34,3 +34,4 @@
 | [0027](0027-frontend-tooling.md) | 프런트엔드 개발 도구 | 채택됨 |
 | [0028](0028-compose-startup.md) | Compose 기동과 API 프록시 | 채택됨 |
 | [0029](0029-hybrid-retrieval.md) | 규정 검색의 순위 결합과 색인 수명 | 채택됨 |
+| [0030](0030-chat-tool-routing.md) | 명확한 챗봇 질문의 도구 선택과 근거 답변 | 채택됨 |

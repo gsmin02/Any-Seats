@@ -82,10 +82,84 @@ def test_chat_refuses_unretrieved_citation(api):
         {"passages": [{"citation": "[문서 2 §3]", "text": "연장", "official": False}]},
         "[문서 1 §9]는 연장 규정입니다.",
     )
-    reply = api.client.post("/chat", headers=STUDENT, json={"message": "연장?"}).json()
+    reply = api.client.post("/chat", headers=STUDENT, json={"message": "언제인가요?"}).json()
     assert reply["answer"] == "확인되지 않습니다"
     assert reply["citations"] == []
     assert reply["card"] is None
+
+
+def test_chat_quotes_model_selected_passage_with_source_label(api):
+    model = FakeToolModel(responses=[AIMessage(content="1")])
+    session = AsyncMock()
+    session.call_tool.return_value = CallToolResult(
+        content=[],
+        structuredContent={
+            "passages": [
+                {
+                    "citation": "[문서 2 §3]",
+                    "text": "연장\n\n시연에서는 최대 2번 연장할 수 있습니다.",
+                    "official": False,
+                }
+            ]
+        },
+    )
+    api.client.app.state.chat = ChatService(LibraryAgent(session, model))
+    reply = api.client.post("/chat", headers=STUDENT, json={"message": "좌석 연장?"}).json()
+    assert reply["citations"] == ["[문서 2 §3]"]
+    assert reply["answer"].startswith("시연 기준 [문서 2 §3]")
+    assert "최대 2번" in reply["answer"]
+
+
+def test_chat_quotes_faq_if_the_section_was_retrieved(api):
+    model = FakeToolModel(responses=[AIMessage(content="0")])
+    session = AsyncMock()
+    session.call_tool.return_value = CallToolResult(
+        content=[],
+        structuredContent={
+            "passages": [
+                {
+                    "citation": "[문서 1 §1]",
+                    "text": "운영 시간\n\n1층 일반열람실은 연중무휴입니다.",
+                    "official": True,
+                }
+            ]
+        },
+    )
+    api.client.app.state.chat = ChatService(LibraryAgent(session, model))
+    question = {"message": "1층 일반열람실은 연중무휴인가요?"}
+    reply = api.client.post("/chat", headers=STUDENT, json=question).json()
+    assert reply["citations"] == ["[문서 1 §1]"]
+    assert reply["answer"].startswith("공식 안내 [문서 1 §1]")
+
+    session.call_tool.return_value.structuredContent = {"passages": []}
+    reply = api.client.post("/chat", headers=STUDENT, json=question).json()
+    assert reply["answer"] == "확인되지 않습니다"
+
+
+def test_chat_followup_preserves_window_condition_and_removes_outlet(api):
+    session = install_agent(
+        api.client,
+        "find_available_seats",
+        {},
+        {
+            "server_now": NOW.isoformat(),
+            "status_updated_at": NOW.isoformat(),
+            "stale": False,
+            "warning": None,
+            "conditions": {"window": True, "outlet": False, "partition": None},
+            "matched_count": 0,
+            "seats": [],
+        },
+        "",
+    )
+    for message in ("창가 빈자리 추천해줘", "그중 콘센트 없는 곳은?"):
+        api.client.post("/chat", headers=STUDENT, json={"message": message})
+    assert session.call_tool.call_args.args[1] == {
+        "now": NOW.isoformat(),
+        "window": True,
+        "outlet": False,
+        "partition": None,
+    }
 
 
 def test_chat_binds_student_to_request_and_separates_history(api):

@@ -1,9 +1,10 @@
 import { Bell } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { useMarkRead, useNotifications } from '@/hooks/queries'
+import { useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/queries'
 import { useServerNow } from '@/hooks/use-server-now'
 import { errorMessage } from '@/lib/api'
 import { useStudent } from '@/lib/student'
@@ -11,17 +12,37 @@ import { formatRelative } from '@/lib/time'
 
 export function NotificationBell() {
   const student = useStudent()
-  const query = useNotifications(student?.studentNo)
-  const markRead = useMarkRead(student?.studentNo)
+  return <NotificationInbox key={student?.studentNo} studentNo={student?.studentNo} />
+}
+
+function NotificationInbox({ studentNo }: { studentNo?: string }) {
+  const query = useNotifications(studentNo)
+  const markRead = useMarkRead(studentNo)
+  const markAllRead = useMarkAllRead(studentNo)
   const now = useServerNow(15_000)
   const [open, setOpen] = useState(false)
   const unread = query.data?.unread_count ?? 0
+  const notifications = query.data?.notifications
+  const previousIds = useRef<Set<number> | null>(null)
+
+  useEffect(() => {
+    if (!notifications) return
+    const seen = previousIds.current
+    previousIds.current = new Set(notifications.map(({ id }) => id))
+    if (!seen) return
+    for (const notification of notifications.toReversed()) {
+      if (!seen.has(notification.id) && notification.valid && !notification.read_at) {
+        toast(notification.title, { description: notification.body })
+      }
+    }
+  }, [notifications])
 
   return (
     <Sheet open={open} onOpenChange={(nextOpen) => {
       setOpen(nextOpen)
       markRead.reset()
-      if (nextOpen && student) void query.refetch()
+      markAllRead.reset()
+      if (nextOpen && studentNo) void query.refetch()
     }}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="relative size-11" aria-label={unread ? `알림, 읽지 않음 ${unread}건` : '알림'}>
@@ -35,15 +56,26 @@ export function NotificationBell() {
       </SheetTrigger>
       <SheetContent side="bottom" className="mx-auto max-h-[80dvh] max-w-[430px] overflow-y-auto rounded-t-2xl">
         <SheetHeader>
-          <SheetTitle>알림</SheetTitle>
-          <SheetDescription>{student ? '입실 확인 안내와 이용 기록을 확인합니다.' : '상단에서 학번과 이름을 입력하면 알림을 볼 수 있습니다.'}</SheetDescription>
+          <SheetTitle>알림함</SheetTitle>
+          <SheetDescription>{studentNo ? '입실 확인 안내와 이용 기록을 확인합니다.' : '상단에서 학번과 이름을 입력하면 알림을 볼 수 있습니다.'}</SheetDescription>
         </SheetHeader>
-        {student && (
+        {studentNo && (
           <div className="grid gap-3 px-4 pb-6">
             {query.isPending && <p role="status" className="text-sm text-muted-foreground">알림을 불러오는 중입니다.</p>}
             {query.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(query.error)}</p>}
             {markRead.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(markRead.error)}</p>}
+            {markAllRead.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(markAllRead.error)}</p>}
             {query.data?.notifications.length === 0 && <p className="text-sm text-muted-foreground">받은 알림이 없습니다.</p>}
+            {notifications?.some(({ read_at }) => !read_at) && (
+              <Button
+                className="h-11 justify-self-end"
+                variant="outline"
+                disabled={markAllRead.isPending || markRead.isPending}
+                onClick={() => markAllRead.mutate()}
+              >
+                모두 읽음
+              </Button>
+            )}
             <ul className="grid gap-2">
               {query.data?.notifications.map((notification) => (
                 <li key={notification.id} className={`grid gap-1.5 rounded-xl border p-3 ${!notification.read_at && notification.valid ? 'bg-secondary' : 'bg-card'}`}>
@@ -59,7 +91,7 @@ export function NotificationBell() {
                     <Button
                       className="h-11 justify-self-start"
                       variant="outline"
-                      disabled={markRead.isPending}
+                      disabled={markRead.isPending || markAllRead.isPending}
                       onClick={() => markRead.mutate(notification.id)}
                       aria-label={`${notification.title} 읽음 처리`}
                     >

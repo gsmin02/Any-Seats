@@ -1,84 +1,20 @@
-import { Armchair, PanelsTopLeft, Plug, Sun } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
-import { toast } from 'sonner'
+import { Armchair } from 'lucide-react'
+import { useState } from 'react'
 
-import { StudentFields } from '@/components/StudentSheet'
+import { AssignmentSheet } from '@/components/AssignmentSheet'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Toggle } from '@/components/ui/toggle'
-import { useAvailableSeats, useRegisterUsage, useSeats } from '@/hooks/queries'
+import { useAvailableSeats, useSeats } from '@/hooks/queries'
 import { errorMessage } from '@/lib/api'
-import { saveStudent, useStudent, validateStudent } from '@/lib/student'
 import { formatDayTime } from '@/lib/time'
+import { SEAT_ATTRIBUTES } from '@/lib/seat-attributes'
 import type { Seat, SeatConditions, SeatStatus } from '@/lib/types'
-
-const ATTRIBUTES = [
-  { key: 'window', label: '창가', icon: Sun },
-  { key: 'outlet', label: '콘센트', icon: Plug },
-  { key: 'partition', label: '칸막이', icon: PanelsTopLeft },
-] as const
 
 const STATUS_LABEL: Record<SeatStatus, string> = {
   available: '빈자리',
   occupied: '이용 중',
   unknown: '현황 없음',
   disabled: '사용 중지',
-}
-
-function AssignmentSheet({ seat, onClose }: { seat: Seat; onClose: () => void }) {
-  const student = useStudent()
-  const register = useRegisterUsage()
-  const [studentNo, setStudentNo] = useState(student?.studentNo ?? '')
-  const [name, setName] = useState(student?.name ?? '')
-  const [error, setError] = useState<string | null>(null)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    const identity = student ?? { studentNo, name: name.trim() }
-    const problem = validateStudent(identity.studentNo, identity.name)
-    setError(problem)
-    if (problem) return
-
-    try {
-      const result = await register.mutateAsync({ ...identity, seatNo: seat.seat_no })
-      if (!student) saveStudent(identity)
-      toast.success(`${seat.seat_no}석 이용을 기록했습니다. 종료 예정 ${formatDayTime(result.usage.ends_at)}`)
-      onClose()
-    } catch (requestError) {
-      setError(errorMessage(requestError))
-    }
-  }
-
-  return (
-    <Sheet open onOpenChange={(open) => { if (!open && !register.isPending) onClose() }}>
-      <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-[430px] overflow-y-auto rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle>{seat.seat_no}석</SheetTitle>
-          <SheetDescription>
-            학교 좌석 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요. 이용 시간과 알림이 이때부터 계산됩니다.
-          </SheetDescription>
-        </SheetHeader>
-        <form className="grid gap-4 px-4 pb-6" onSubmit={(event) => void submit(event)}>
-          <ul className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-            {ATTRIBUTES.filter(({ key }) => seat[key]).map(({ key, label, icon: Icon }) => (
-              <li key={key} className="flex items-center gap-1 rounded-md bg-secondary px-2 py-1">
-                <Icon className="size-4" aria-hidden />{label}
-              </li>
-            ))}
-          </ul>
-          {student ? (
-            <p className="text-sm text-muted-foreground">{student.name}님의 이용으로 기록합니다.</p>
-          ) : (
-            <StudentFields studentNo={studentNo} name={name} onStudentNoChange={setStudentNo} onNameChange={setName} />
-          )}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="h-12" disabled={register.isPending}>
-            {register.isPending ? '기록 중…' : '배정 완료'}
-          </Button>
-        </form>
-      </SheetContent>
-    </Sheet>
-  )
 }
 
 export function MapPage() {
@@ -88,7 +24,7 @@ export function MapPage() {
   const [selected, setSelected] = useState<Seat | null>(null)
   const seats = map.data?.seats ?? []
   const zones = [...new Set(seats.map((seat) => seat.zone))]
-  const isFiltered = ATTRIBUTES.some(({ key }) => conditions[key])
+  const isFiltered = SEAT_ATTRIBUTES.some(({ key }) => conditions[key])
 
   return (
     <div className="grid gap-4">
@@ -97,7 +33,7 @@ export function MapPage() {
         <p className="mt-1 text-sm text-muted-foreground">1층 일반열람실 · 시연용 배치</p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="좌석 조건">
-        {ATTRIBUTES.map(({ key, label, icon: Icon }) => (
+        {SEAT_ATTRIBUTES.map(({ key, label, icon: Icon }) => (
           <Toggle
             key={key}
             variant="outline"
@@ -146,7 +82,7 @@ export function MapPage() {
             <h2 className="font-semibold">{zone}존</h2>
             <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
               {zoneSeats.map((seat) => {
-                const matches = ATTRIBUTES.every(({ key }) => !conditions[key] || seat[key])
+                const matches = SEAT_ATTRIBUTES.every(({ key }) => !conditions[key] || seat[key])
                 const available = seat.status === 'available'
                 const selectable = available && matches
                 return (

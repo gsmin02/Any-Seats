@@ -24,7 +24,7 @@ describe('AppShell', () => {
   it('지금 화면의 탭을 표시한다', () => {
     renderApp('/chat')
     expect(screen.getByRole('link', { name: '챗봇' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { name: '챗봇은 준비 중입니다' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '챗봇' })).toBeInTheDocument()
   })
 
   it('학번·이름을 검사해 이 기기에 저장한다', async () => {
