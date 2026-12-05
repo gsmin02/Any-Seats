@@ -17,6 +17,7 @@ export function AssignmentSheet({ seat, onClose }: { seat: Seat; onClose: () => 
   const [studentNo, setStudentNo] = useState(student?.studentNo ?? '')
   const [name, setName] = useState(student?.name ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [showSchoolApp, setShowSchoolApp] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -58,6 +59,20 @@ export function AssignmentSheet({ seat, onClose }: { seat: Seat; onClose: () => 
             <StudentFields studentNo={studentNo} name={name} onStudentNoChange={setStudentNo} onNameChange={setName} />
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            aria-expanded={showSchoolApp}
+            aria-controls="school-app-guidance"
+            onClick={() => setShowSchoolApp((visible) => !visible)}
+          >
+            학교 앱 열기
+          </Button>
+          <p id="school-app-guidance" hidden={!showSchoolApp} className="text-sm text-muted-foreground">
+            기기에서 학교 좌석 앱을 열어 {seat.seat_no}석을 배정해 주세요.
+            이 화면으로 돌아와 ‘배정 완료’를 누르면 이용을 기록합니다.
+          </p>
           <Button type="submit" className="h-12" disabled={register.isPending}>
             {register.isPending ? '기록 중…' : '배정 완료'}
           </Button>
