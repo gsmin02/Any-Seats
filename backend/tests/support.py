@@ -10,6 +10,8 @@ from app.domain.policy import Policy
 from app.services.tick import TickResult, run_tick
 
 SEOUL = ZoneInfo("Asia/Seoul")
+ADMIN_TOKEN = "test-admin-token"
+ADMIN = {"X-Admin-Token": ADMIN_TOKEN}
 
 # ADR 0003의 가정값. 기대값을 코드와 독립적으로 쓰기 위해 리터럴로 둔다.
 DEFAULT_POLICY = Policy(

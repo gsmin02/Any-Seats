@@ -26,8 +26,9 @@
 
 | 상태 | code | 뜻 |
 | --- | --- | --- |
-| 403 | `DEMO_MODE_REQUIRED` | DEMO_MODE가 아닐 때 시연 시계를 바꾸려 함 |
-| 404 | `SEAT_NOT_FOUND`, `USAGE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | 없는 대상이거나 다른 학생의 기록 |
+| 401 | `ADMIN_TOKEN_INVALID` | 관리자 토큰이 없거나 다름 |
+| 403 | `DEMO_MODE_REQUIRED`, `ADMIN_DISABLED` | DEMO_MODE가 아닐 때 시연 도구를 씀, 관리자 토큰 미설정 |
+| 404 | `SEAT_NOT_FOUND`, `USAGE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`, `EXAM_PERIOD_NOT_FOUND` | 없는 대상이거나 다른 학생의 기록 |
 | 404 | `NOT_FOUND` | 없는 경로 |
 | 405 | `METHOD_NOT_ALLOWED` | 허용되지 않은 메서드 |
 | 409 | 아래 경로별 표 | 규칙 위반 |
@@ -184,6 +185,40 @@
 ### POST /me/notifications/read-all
 
 헤더 `X-Student-No`. 읽지 않은 알림을 모두 읽음으로 표시하고 `{server_now, updated, unread_count}`를 돌려줍니다.
+
+## 관리(ADMIN_TOKEN)
+
+관리자 API는 `X-Admin-Token` 헤더가 환경 변수 `ADMIN_TOKEN`과 같아야 합니다([ADR 0031](adr/0031-admin-exam-period-api.md)). 시연용 보호 장치이며 실제 인증이 아닙니다.
+
+시험기간 하나는 아래 모양입니다. 기간은 [시작, 종료)입니다.
+
+```json
+{"id": 1, "starts_at": "2026-12-14T07:00:00+09:00", "ends_at": "2026-12-18T22:00:00+09:00",
+ "note": "기말고사", "created_at": "2026-12-02T14:00:00+09:00"}
+```
+
+### POST /admin/exam-periods
+
+본문은 날짜 한 쌍 또는 시각 한 쌍 가운데 하나와 선택 항목 `note`(100자 이내)입니다. 성공하면 201과 `{server_now, exam_period}`입니다.
+
+- `{"start_date": "2026-12-14", "end_date": "2026-12-18"}`: 첫날 07:00~마지막 날 22:00
+- `{"starts_at": "2026-12-03T22:00:00+09:00", "ends_at": "2026-12-04T08:00:00+09:00"}`: 특별개방처럼 시각을 직접 지정
+
+### GET /admin/exam-periods
+
+등록된 기간 전체를 시작 순으로 `{server_now, exam_periods}`에 담아 돌려줍니다.
+
+### DELETE /admin/exam-periods/{id}
+
+기간을 지우고 `{server_now, exam_period}`(지운 기간)를 돌려줍니다.
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 401 | `ADMIN_TOKEN_INVALID` | 헤더가 없거나 값이 다름 |
+| 403 | `ADMIN_DISABLED` | 서버에 `ADMIN_TOKEN`이 설정되지 않음 |
+| 404 | `EXAM_PERIOD_NOT_FOUND` | 없는 기간 |
+| 409 | `EXAM_PERIOD_OVERLAP` | 이미 있는 기간과 겹침(`conflicting_id` 포함) |
+| 422 | `INVALID_REQUEST` | 두 쌍을 함께 주거나 한 쌍을 다 주지 않음, 끝이 시작보다 앞섬, 시각에 시간대 없음 |
 
 ## 시연 도구(DEMO_MODE 전용)
 
