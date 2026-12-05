@@ -121,3 +121,11 @@ export function useMarkRead(studentNo: string | undefined) {
     onSettled: () => client.invalidateQueries({ queryKey: ['me', studentNo, 'notifications'] }),
   })
 }
+
+export function useMarkAllRead(studentNo: string | undefined) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api('/me/notifications/read-all', { method: 'POST', studentNo }),
+    onSettled: () => client.invalidateQueries({ queryKey: ['me', studentNo, 'notifications'] }),
+  })
+}
