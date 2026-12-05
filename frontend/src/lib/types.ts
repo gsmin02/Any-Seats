@@ -55,6 +55,40 @@ export interface OpeningHoursResponse {
   closes_at: string | null
   next_opens_at: string | null
   regular_hours: { open: string; close: string }
+  /** exam: 지금이 관리자가 등록한 시험기간 안(24시간 개방), regular: 평시 */
+  mode: 'regular' | 'exam'
+  /** 진행 중이거나 앞으로 올 시험기간(시작 순) */
+  exam_periods: { starts_at: string; ends_at: string }[]
+}
+
+export interface HealthResponse {
+  status: 'ok'
+  server_now: string
+  demo_mode: boolean
+}
+
+export interface ExamPeriod {
+  id: number
+  starts_at: string
+  ends_at: string
+  note: string | null
+  created_at: string
+}
+
+export interface ExamPeriodsResponse {
+  server_now: string
+  exam_periods: ExamPeriod[]
+}
+
+export interface ExamPeriodResponse {
+  server_now: string
+  exam_period: ExamPeriod
+}
+
+export interface ClockResponse {
+  server_now: string
+  offset_seconds: number
+  tick: { ended: number; checkin_reminders: number; end_reminders: number }
 }
 
 export interface Usage {

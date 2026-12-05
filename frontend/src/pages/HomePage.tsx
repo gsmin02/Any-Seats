@@ -6,7 +6,8 @@ import { useMyUsage, useOpeningHours, useSeats } from '@/hooks/queries'
 import { useServerNow } from '@/hooks/use-server-now'
 import { errorMessage } from '@/lib/api'
 import { useStudent } from '@/lib/student'
-import { formatDayTime, formatHm, formatRemaining } from '@/lib/time'
+import { formatClosing, formatDayTime, formatRemaining } from '@/lib/time'
+import type { OpeningHoursResponse } from '@/lib/types'
 
 export function HomePage() {
   const student = useStudent()
@@ -24,26 +25,29 @@ export function HomePage() {
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-sm font-medium text-white/80">1층 일반열람실</h1>
           {opening && (
-            <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">
-              {opening.is_open ? '운영 중' : '운영 종료'}
-            </span>
+            <div className="flex gap-1.5" aria-label="운영 상태">
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${opening.mode === 'exam' ? 'bg-white text-brand-deep' : 'bg-white/15'}`}
+              >
+                {opening.mode === 'exam' ? '시험기간 24시간 개방' : '평시'}
+              </span>
+              <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">
+                {opening.is_open ? '운영 중' : '운영 종료'}
+              </span>
+            </div>
           )}
         </div>
         <div>
           {hours.isError ? (
             <p role="alert" className="text-sm">{errorMessage(hours.error)}</p>
           ) : opening?.closes_at ? (
-            <p className="text-3xl font-bold tracking-tight">{formatHm(opening.closes_at)}까지 운영</p>
+            <p className="text-3xl font-bold tracking-tight">{formatClosing(opening.closes_at, Date.parse(opening.server_now))}까지 운영</p>
           ) : opening?.next_opens_at ? (
             <p className="text-3xl font-bold tracking-tight">{formatDayTime(opening.next_opens_at)} 개방</p>
           ) : (
             <p role="status" className="text-sm">운영 시간을 불러오는 중입니다.</p>
           )}
-          {opening && (
-            <p className="mt-2 text-sm text-white/80">
-              평시 {opening.regular_hours.open.slice(0, 5)}~{opening.regular_hours.close.slice(0, 5)}
-            </p>
-          )}
+          {opening && <p className="mt-2 text-sm text-white/80">{hoursNote(opening)}</p>}
         </div>
       </section>
 
@@ -91,4 +95,13 @@ export function HomePage() {
       </section>
     </div>
   )
+}
+
+/** 운영 시간 보조 문구: 시험기간이면 연속 개방 구간, 평시면 평소 시간과 다음 시험기간. */
+function hoursNote(opening: OpeningHoursResponse): string {
+  const regular = `평시 ${opening.regular_hours.open}~${opening.regular_hours.close}`
+  const [period] = opening.exam_periods
+  if (!period) return regular
+  const span = `${formatDayTime(period.starts_at)}~${formatDayTime(period.ends_at)}`
+  return opening.mode === 'exam' ? `시험기간 ${span} 연속 개방` : `${regular} · 다음 시험기간 ${span}`
 }
