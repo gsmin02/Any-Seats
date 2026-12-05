@@ -43,6 +43,12 @@ export interface AvailableSeatsResponse {
   seats: Seat[]
 }
 
+export interface ChatReply {
+  answer: string
+  citations: string[]
+  card: { type: 'RECOMMEND_CARD'; seats: Seat[]; guidance: string } | null
+}
+
 export interface OpeningHoursResponse {
   server_now: string
   is_open: boolean

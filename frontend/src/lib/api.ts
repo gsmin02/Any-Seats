@@ -33,6 +33,7 @@ interface RequestOptions {
   /** 학번 간이 식별(ADR 0014). /me/*와 '연장 완료'·'반납 완료'에 필요하다. */
   studentNo?: string
   body?: unknown
+  signal?: AbortSignal
 }
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -46,6 +47,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
     })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', '서버에 연결할 수 없습니다. 잠시 뒤 다시 시도해 주세요.')

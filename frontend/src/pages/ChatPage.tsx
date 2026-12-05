@@ -1,27 +1,119 @@
-import { LayoutGrid, MessageCircle } from 'lucide-react'
+import { Armchair, LayoutGrid, Send } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
+import { AssignmentSheet } from '@/components/AssignmentSheet'
+import { StudentSheet } from '@/components/StudentSheet'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { api } from '@/lib/api'
+import { useStudent } from '@/lib/student'
+import { SEAT_ATTRIBUTES } from '@/lib/seat-attributes'
+import type { ChatReply, Seat } from '@/lib/types'
 
-/** 챗봇(STEP 2에서 연결). 지금은 배치도의 조건 검색으로 안내한다. */
+const QUESTIONS = [
+  '창가에 콘센트 있는 빈자리 찾아 줘',
+  '지금 몇 시에 닫아?',
+  '좌석은 어떻게 연장해?',
+]
+const UNKNOWN = '확인되지 않습니다'
+
+type Turn = { question: string; reply?: ChatReply }
+
 export function ChatPage() {
+  const student = useStudent()
+  const [identityOpen, setIdentityOpen] = useState(false)
+
   return (
-    <section className="flex flex-col items-center gap-4 rounded-2xl bg-card px-6 py-12 text-center ring-1 ring-foreground/10">
-      <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-primary">
-        <MessageCircle className="size-6" aria-hidden />
-      </span>
-      <div className="grid gap-1.5">
-        <h1 className="text-lg font-semibold">챗봇은 준비 중입니다</h1>
-        <p className="text-sm text-muted-foreground">
-          지금은 배치도에서 창가·콘센트·칸막이 조건으로 빈자리를 찾을 수 있습니다.
-        </p>
+    <div className="grid gap-4">
+      <h1 className="text-2xl font-bold tracking-tight">챗봇</h1>
+      {student ? (
+        <Conversation key={student.studentNo} studentNo={student.studentNo} />
+      ) : (
+        <div className="grid justify-items-start gap-3 rounded-2xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">학번과 이름을 입력하면 챗봇을 이용할 수 있습니다.</p>
+          <Button className="h-11" onClick={() => setIdentityOpen(true)}>학번·이름 입력</Button>
+        </div>
+      )}
+      <StudentSheet open={identityOpen} onOpenChange={setIdentityOpen} />
+    </div>
+  )
+}
+
+function Conversation({ studentNo }: { studentNo: string }) {
+  const [message, setMessage] = useState('')
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [selected, setSelected] = useState<Seat | null>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const pending = turns.length > 0 && !turns.at(-1)?.reply
+
+  useEffect(() => {
+    if (turns.length) end.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [turns])
+
+  async function ask(question: string) {
+    if (!question.trim() || pending) return
+    setMessage('')
+    setTurns((previous) => [...previous, { question }])
+    let reply: ChatReply
+    try {
+      reply = await api<ChatReply>('/chat', {
+        method: 'POST',
+        studentNo,
+        body: { message: question },
+        signal: AbortSignal.timeout(22_000),
+      })
+    } catch {
+      reply = { answer: UNKNOWN, citations: [], card: null }
+    }
+    setTurns((previous) => [...previous.slice(0, -1), { question, reply }])
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="추천 질문">
+        {QUESTIONS.map((question) => (
+          <Button key={question} variant="outline" className="h-11 rounded-full" disabled={pending} onClick={() => void ask(question)}>
+            {question}
+          </Button>
+        ))}
       </div>
-      <Button asChild className="h-11 px-4">
-        <Link to="/map">
-          <LayoutGrid aria-hidden />
-          배치도에서 찾기
-        </Link>
-      </Button>
-    </section>
+      <ol className="grid gap-4" aria-label="대화" aria-live="polite">
+        {turns.map(({ question, reply }, index) => (
+          <li key={index} className="grid gap-2">
+            <p className="max-w-[90%] justify-self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-sm text-primary-foreground">{question}</p>
+            <div className="grid gap-3 rounded-2xl rounded-tl-sm border bg-card p-4">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{reply?.answer ?? '확인 중입니다…'}</p>
+              {reply?.answer.includes(UNKNOWN) && (
+                <Button asChild variant="outline" className="h-11 justify-self-start">
+                  <Link to="/map"><LayoutGrid aria-hidden />배치도 바로가기</Link>
+                </Button>
+              )}
+              {reply?.card && (
+                <ul className="grid gap-2" aria-label="추천 좌석">
+                  {reply.card.seats.map((seat) => (
+                    <li key={seat.seat_no} className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-2.5">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-sm font-semibold"><Armchair className="size-4" aria-hidden />{seat.seat_no}석</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{SEAT_ATTRIBUTES.filter(({ key }) => seat[key]).map(({ label }) => label).join(' · ')}</p>
+                      </div>
+                      <Button variant="outline" className="h-11" aria-label={`${seat.seat_no}석 배정 완료 안내`} onClick={() => setSelected(seat)}>배정 완료</Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void ask(message.trim()) }}>
+        <Input className="h-11 bg-card" value={message} onChange={(event) => setMessage(event.target.value)} aria-label="질문" maxLength={500} placeholder="열람실에 대해 물어보세요" />
+        <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!message.trim() || pending} aria-label="보내기">
+          <Send aria-hidden />
+        </Button>
+      </form>
+      <div ref={end} />
+      {selected && <AssignmentSheet seat={selected} onClose={() => setSelected(null)} />}
+    </>
   )
 }
