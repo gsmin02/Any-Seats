@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app/
+!backend/app/**
+backend/app/**/__pycache__
+!docs/
+!docs/library/
+!docs/library/**

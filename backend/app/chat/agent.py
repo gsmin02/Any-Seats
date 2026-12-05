@@ -110,7 +110,10 @@ class LibraryAgent:
         agent = create_agent(
             self.model,
             tools=[
-                search_library_docs, get_operating_hours, find_available_seats, get_my_usage_status,
+                search_library_docs,
+                get_operating_hours,
+                find_available_seats,
+                get_my_usage_status,
             ],
             system_prompt=PROMPT,
         )

@@ -1,16 +1,17 @@
 """FastAPI 앱 팩토리. 실행: uvicorn app.main:create_app --factory"""
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
 from psycopg_pool import ConnectionPool
 
-from app.api import demo, notifications, opening_hours, seats, usages
+from app.api import chat, demo, notifications, opening_hours, seats, usages
 from app.api.errors import install_error_handlers
 from app.background import run_periodically
+from app.chat.agent import LibraryAgent, connect_tools
 from app.clock import Clock, load_demo_offset
 from app.config import Settings
 from app.db import create_pool
@@ -59,7 +60,13 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
                         run_periodically(TICK_INTERVAL_SECONDS, tick, "정리 작업", stop)
                     )
                 )
-            yield
+            async with AsyncExitStack() as stack:
+                agent = None
+                if settings.reader_database_url:
+                    session = await stack.enter_async_context(connect_tools(settings))
+                    agent = LibraryAgent.from_settings(session, settings)
+                app.state.chat = chat.ChatService(agent)
+                yield
         finally:
             # 진행 중인 주기 작업이 끝난 뒤에 풀을 닫는다.
             stop.set()
@@ -87,4 +94,5 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.include_router(usages.router)
     app.include_router(notifications.router)
     app.include_router(demo.router)
+    app.include_router(chat.router)
     return app

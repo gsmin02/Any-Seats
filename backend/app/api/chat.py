@@ -1,0 +1,61 @@
+"""POST /chat과 학번별 짧은 대화 기록."""
+
+import asyncio
+import logging
+from collections import OrderedDict
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, StringConstraints
+
+from app.chat.agent import LibraryAgent
+from app.chat.answers import ChatReply, render_answer
+from app.deps import StudentNo, get_now
+
+router = APIRouter(tags=["챗봇"])
+logger = logging.getLogger(__name__)
+MAX_SESSIONS = 256
+MAX_TURNS = 3
+CHAT_TIMEOUT = 20
+
+
+class ChatRequest(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class ChatService:
+    def __init__(self, agent: LibraryAgent | None):
+        self.agent = agent
+        self.history: OrderedDict[str, list[dict[str, str]]] = OrderedDict()
+
+    async def answer(self, message: str, student_no: str, now: datetime) -> ChatReply:
+        if self.agent is None:
+            return ChatReply(server_now=now)
+        question = {"role": "user", "content": message}
+        context = self.history.get(student_no, [])
+        try:
+            async with asyncio.timeout(CHAT_TIMEOUT):
+                selection, results = await self.agent.answer([*context, question], student_no, now)
+                reply = render_answer(selection, results, now)
+        except Exception:
+            logger.warning("챗봇 조회 실패", exc_info=True)
+            return ChatReply(server_now=now)
+
+        turns = self.history.get(student_no, [])
+        response = {"role": "assistant", "content": reply.answer}
+        self.history[student_no] = [*turns, question, response][-2 * MAX_TURNS :]
+        self.history.move_to_end(student_no)
+        if len(self.history) > MAX_SESSIONS:
+            self.history.popitem(last=False)
+        return reply
+
+
+@router.post("/chat")
+async def chat(
+    body: ChatRequest,
+    request: Request,
+    student_no: StudentNo,
+    now: Annotated[datetime, Depends(get_now)],
+) -> ChatReply:
+    return await request.app.state.chat.answer(body.message, student_no, now)

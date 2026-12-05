@@ -1,6 +1,6 @@
 # API
 
-자리있니 서버의 API 계약입니다. 경로 목록과 원칙은 [ADR 0015](adr/0015-api-contract.md)에 있고, 이 문서는 STEP 1에서 구현한 요청·응답 세부를 확정합니다. 서버를 띄우면 `/docs`(Swagger UI)에서 같은 계약을 직접 호출해 볼 수 있습니다.
+자리있니 서버의 API 계약입니다. 경로 목록과 원칙은 [ADR 0015](adr/0015-api-contract.md)에 있습니다. 서버를 띄우면 `/docs`(Swagger UI)에서 같은 계약을 직접 호출해 볼 수 있습니다.
 
 ## 공통 규칙
 
@@ -209,3 +209,17 @@
 | 403 | `DEMO_MODE_REQUIRED` | DEMO_MODE가 아님 |
 | 409 | `CLOCK_MOVE_TOO_FAR` | `set_to`가 지금에서 7일 넘게 떨어짐 |
 | 422 | `INVALID_REQUEST` | 둘 다 주거나 둘 다 없음, `advance_minutes`가 ±7일을 넘음, `set_to`에 시간대 없음 |
+
+## 챗봇
+
+`POST /chat`은 `X-Student-No` 헤더와 JSON 본문 `{"message":"지금 몇 시에 닫아?"}`를
+받습니다. 메시지는 공백을 제외하고 1~500자입니다. 학번별로 최근 세 번의 문답을
+프로세스 메모리에 보관합니다.
+
+응답에는 `server_now`, `answer`, `citations`, `card`, `tools_used`가 있습니다. 인용은
+`[문서 n §m]` 형식이며 `tools_used`는 실제로 성공한 조회 도구 이름의 배열입니다.
+추천이 있으면 `card`에 `type: "RECOMMEND_CARD"`, 좌석 1~3개의 `seats`,
+학교 좌석 앱에서 배정을 마친 다음 누를 버튼 안내 `guidance`가 들어갑니다.
+좌석 객체는 `GET /seats/available`과 같은 형식입니다.
+근거를 확인하지 못하면 `answer`에 "확인되지 않습니다"를 반환합니다.
+
