@@ -83,4 +83,3 @@ export function AssignmentSheet({ seat, onClose }: { seat: Seat; onClose: () => 
     </Sheet>
   )
 }
-
