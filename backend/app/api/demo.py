@@ -1,4 +1,4 @@
-"""시연 도구 API(DEMO_MODE 전용, ADR 0026): 시연 시계 조정."""
+"""시연 도구 API(DEMO_MODE 전용, ADR 0026·0032): 시연 시계 조정과 시연 데이터 초기화."""
 
 import threading
 from dataclasses import asdict
@@ -47,13 +47,24 @@ class ClockResponse(BaseModel):
     tick: TickView
 
 
+class ResetResponse(BaseModel):
+    server_now: datetime
+    offset_seconds: int
+
+
+def _require_demo_mode(clock) -> None:
+    if not clock.demo_mode:
+        raise Forbidden(
+            "DEMO_MODE_REQUIRED", "시연 모드(DEMO_MODE)에서만 시연 도구를 쓸 수 있습니다."
+        )
+
+
 @router.post("/clock")
 def change_clock(change: ClockChange, request: Request) -> ClockResponse:
     """시연 시계를 옮겨 저장하고, 새 시각으로 정리 작업과 좌석 현황 갱신을 한 번씩 한다."""
     state = request.app.state
     clock = state.clock
-    if not clock.demo_mode:
-        raise Forbidden("DEMO_MODE_REQUIRED", "시연 모드(DEMO_MODE)에서만 시계를 바꿀 수 있습니다.")
+    _require_demo_mode(clock)
     with _move_lock:
         before = clock.now()
         target = change.set_to or before + timedelta(minutes=change.advance_minutes)
@@ -74,3 +85,25 @@ def change_clock(change: ClockChange, request: Request) -> ClockResponse:
         offset_seconds=round(offset.total_seconds()),
         tick=TickView(**asdict(result)),
     )
+
+
+@router.post("/reset")
+def reset_demo(request: Request) -> ResetResponse:
+    """시연 데이터를 처음 상태로 되돌린다.
+
+    회원·이용 기록·알림·시험기간과 챗봇 대화 기록을 지우고 시연 시계를 실제 시각으로 돌린다.
+    좌석과 운영 정책 설정은 그대로 두고, 좌석 현황은 실제 시각으로 다시 읽는다.
+    """
+    state = request.app.state
+    clock = state.clock
+    _require_demo_mode(clock)
+    with _move_lock:
+        with state.pool.connection() as conn:
+            conn.execute("TRUNCATE notifications, usages, members, exam_periods RESTART IDENTITY")
+            save_demo_offset(conn, timedelta(0))
+        clock.set_offset(timedelta(0))
+        if chat := getattr(state, "chat", None):
+            chat.history.clear()
+        now = clock.now()
+        refresh_seat_status(state.pool, state.seat_provider, now)
+    return ResetResponse(server_now=now, offset_seconds=0)

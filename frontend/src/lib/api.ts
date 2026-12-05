@@ -29,9 +29,11 @@ function syncServerClock(body: unknown) {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   /** 학번 간이 식별(ADR 0014). /me/*와 '연장 완료'·'반납 완료'에 필요하다. */
   studentNo?: string
+  /** 관리자 API(/admin/*)의 ADMIN_TOKEN 값(ADR 0031). */
+  adminToken?: string
   body?: unknown
   signal?: AbortSignal
 }
@@ -39,6 +41,7 @@ interface RequestOptions {
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {}
   if (options.studentNo) headers['X-Student-No'] = options.studentNo
+  if (options.adminToken) headers['X-Admin-Token'] = options.adminToken
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
 
   let response: Response

@@ -1,6 +1,7 @@
 import { Armchair, Clock3, House, LayoutGrid, MessageCircle } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { DemoModeBar } from '@/components/DemoTools'
 import { NotificationBell } from '@/components/NotificationBell'
 import { StudentButton } from '@/components/StudentSheet'
 
@@ -30,6 +31,7 @@ export function AppShell() {
           <NotificationBell />
         </div>
       </header>
+      <DemoModeBar />
 
       <main className="flex-1 px-4 pt-4 pb-28">
         <Outlet />

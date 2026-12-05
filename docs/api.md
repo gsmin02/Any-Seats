@@ -256,6 +256,14 @@
 | 409 | `CLOCK_MOVE_TOO_FAR` | `set_to`가 지금에서 7일 넘게 떨어짐 |
 | 422 | `INVALID_REQUEST` | 둘 다 주거나 둘 다 없음, `advance_minutes`가 ±7일을 넘음, `set_to`에 시간대 없음 |
 
+### POST /demo/reset
+
+시연 데이터를 처음 상태로 되돌립니다([ADR 0032](adr/0032-demo-tools.md)). 회원·이용 기록·알림·시험기간과 챗봇 대화 기록을 지우고, 시연 시계를 실제 시각으로 돌린 뒤 좌석 현황을 다시 읽습니다. 좌석과 운영 정책 설정은 남깁니다. DEMO_MODE가 아니면 403 `DEMO_MODE_REQUIRED`입니다.
+
+```json
+{"server_now": "2026-12-05T14:00:00+09:00", "offset_seconds": 0}
+```
+
 ## 챗봇
 
 `POST /chat`은 `X-Student-No` 헤더와 JSON 본문 `{"message":"지금 몇 시에 닫아?"}`를
