@@ -1,0 +1,75 @@
+"""도구 응답을 검증하고 모바일 답변과 카드를 만든다."""
+
+import re
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.api.opening_hours import OpeningHoursResponse
+from app.api.seats import AvailableSeatsResponse, SeatView
+from app.clock import SEOUL, hm
+
+UNKNOWN = "확인되지 않습니다"
+ASSIGNMENT_GUIDANCE = "학교 좌석 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요."
+CITATION = re.compile(r"\[문서 [123] §\d+\]")
+
+
+class RecommendationCard(BaseModel):
+    type: Literal["RECOMMEND_CARD"] = "RECOMMEND_CARD"
+    seats: list[SeatView] = Field(min_length=1, max_length=3)
+    guidance: str = ASSIGNMENT_GUIDANCE
+
+
+class ChatReply(BaseModel):
+    server_now: datetime
+    answer: str = UNKNOWN
+    citations: list[str] = Field(default_factory=list)
+    card: RecommendationCard | None = None
+    tools_used: list[str] = Field(default_factory=list)
+
+
+def local_time(value: datetime) -> str:
+    return value.astimezone(SEOUL).strftime("%m월 %d일 %H:%M")
+
+
+def render_answer(selection: str, tools: dict[str, dict], now: datetime) -> ChatReply:
+    reply = ChatReply(server_now=now, tools_used=list(tools))
+    parts = []
+    if "find_available_seats" in tools:
+        seats = AvailableSeatsResponse.model_validate(tools["find_available_seats"])
+        if seats.stale:
+            parts.append(f"최신 빈자리는 {UNKNOWN}. {seats.warning or ''}".strip())
+        elif seats.seats:
+            reply.card = RecommendationCard(seats=seats.seats)
+            parts.append(
+                f"조건에 맞는 빈자리는 {seats.matched_count}석입니다. {ASSIGNMENT_GUIDANCE}"
+            )
+        else:
+            parts.append("조건에 맞는 빈자리가 없습니다.")
+    if "get_operating_hours" in tools:
+        hours = OpeningHoursResponse.model_validate(tools["get_operating_hours"])
+        if hours.closes_at:
+            parts.append(f"지금 열려 있습니다. 폐관은 {local_time(hours.closes_at)}입니다.")
+        elif hours.next_opens_at:
+            next_opening = local_time(hours.next_opens_at)
+            parts.append(f"지금은 닫혀 있습니다. 다음 개관은 {next_opening}입니다.")
+    if "get_my_usage_status" in tools:
+        usage = tools["get_my_usage_status"]["usage"]
+        if usage:
+            end = hm(datetime.fromisoformat(usage["ends_at"]))
+            seat = usage["seat_no"]
+            parts.append(f"자리있니에 기록된 이용 좌석은 {seat}석입니다. {end}에 끝납니다.")
+        else:
+            parts.append("자리있니에 현재 이용 중인 기록이 없습니다.")
+    if "search_library_docs" in tools:
+        selected = set(CITATION.findall(selection))
+        for passage in tools["search_library_docs"]["passages"]:
+            if passage["citation"] in selected:
+                label = "공식 안내" if passage["official"] else "시연 기준"
+                _, _, body = passage["text"].partition("\n")
+                parts.append(f"{label} {passage['citation']}\n{body.strip()}")
+                reply.citations.append(passage["citation"])
+                break
+    reply.answer = "\n".join(parts) or UNKNOWN
+    return reply

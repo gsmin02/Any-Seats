@@ -10,12 +10,18 @@ services:
         condition: service_healthy
 
   app-server:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: host=postgres
       PGDATABASE: ${POSTGRES_DB:-anyseats}
       PGUSER: ${POSTGRES_USER:-anyseats}
       PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      READER_DATABASE_URL: host=postgres dbname=${POSTGRES_DB:-anyseats} user=anyseats_reader
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:-change-me-readonly}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       DEMO_MODE: ${DEMO_MODE:-true}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
