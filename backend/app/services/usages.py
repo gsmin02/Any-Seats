@@ -103,7 +103,7 @@ def start_usage(
         raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
     if not seat["enabled"]:
         raise RuleViolation("SEAT_DISABLED", f"{seat_no} 좌석은 사용 중지 상태입니다.")
-    plan = plan_usage(now, load_policy(conn), load_exam_periods(conn, now))
+    plan = plan_usage(now, load_policy(conn), load_exam_periods(conn, now, lock=True))
     # 이름은 마지막 입력으로 바꾼다.
     member_id = conn.execute(
         """
@@ -179,7 +179,7 @@ def extend_usage(conn: psycopg.Connection, student_no: str, usage_id: int, now: 
         extension_count=usage.extension_count,
         now=now,
         policy=policy,
-        exams=load_exam_periods(conn, now),
+        exams=load_exam_periods(conn, now, lock=True),
     )
     count = usage.extension_count + 1
     conn.execute(

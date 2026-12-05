@@ -28,6 +28,23 @@ export function formatDayTime(iso: string): string {
   return `${month}월 ${day}일 ${formatHm(iso)}`
 }
 
+const isoDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** 서울 날짜 YYYY-MM-DD. days만큼 뒤의 날짜도 구한다. */
+export function seoulDate(ms: number, days = 0): string {
+  return isoDate.format(new Date(ms + days * 86_400_000))
+}
+
+/** 같은 서울 날짜면 HH:MM, 다른 날이면 12월 3일 07:00 */
+export function formatClosing(iso: string, nowMs: number): string {
+  return seoulDate(Date.parse(iso)) === seoulDate(nowMs) ? formatHm(iso) : formatDayTime(iso)
+}
+
 /** 남은 시간 H:MM:SS. 지난 시간은 0:00:00이고, 초 미만은 올림한다. */
 export function formatRemaining(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000))

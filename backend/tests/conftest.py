@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from app.clock import Clock
 from app.config import Settings
 from app.main import create_app
-from tests.support import ApiHarness, FakeTime, kst
+from tests.support import ADMIN_TOKEN, ApiHarness, FakeTime, kst
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 INIT_DIR = REPO_ROOT / "db" / "init"
@@ -57,7 +57,12 @@ def db(database_url):
 def api(db, database_url):
     """시연 모드 앱(주기 작업 없음)과 손으로 움직이는 시각. 처음 시각은 2026-12-02 14:00."""
     fake_time = FakeTime(kst(2026, 12, 2, 14, 0))
-    settings = Settings(database_url=database_url, demo_mode=True, background_jobs=False)
+    settings = Settings(
+        database_url=database_url,
+        demo_mode=True,
+        background_jobs=False,
+        admin_token=ADMIN_TOKEN,
+    )
     clock = Clock(demo_mode=True, source=fake_time)
     with TestClient(create_app(settings, clock)) as client:
         yield ApiHarness(client=client, time=fake_time)

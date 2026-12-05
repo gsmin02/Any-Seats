@@ -5,6 +5,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type {
   AvailableSeatsResponse,
+  ClockResponse,
+  ExamPeriodResponse,
+  ExamPeriodsResponse,
+  HealthResponse,
   MyUsageResponse,
   NotificationReadResponse,
   NotificationsResponse,
@@ -18,6 +22,15 @@ export const NOTIFICATION_POLL_MS = 15_000
 const USAGE_POLL_MS = 15_000
 const SEAT_POLL_MS = 30_000
 const HOURS_POLL_MS = 60_000
+
+/** 서버 상태와 DEMO_MODE 여부. 시연 도구를 보일지 정한다. */
+export function useHealth() {
+  return useQuery({
+    queryKey: ['health'],
+    queryFn: () => api<HealthResponse>('/health'),
+    staleTime: 60_000,
+  })
+}
 
 export function useOpeningHours() {
   return useQuery({
@@ -127,5 +140,70 @@ export function useMarkAllRead(studentNo: string | undefined) {
   return useMutation({
     mutationFn: () => api('/me/notifications/read-all', { method: 'POST', studentNo }),
     onSettled: () => client.invalidateQueries({ queryKey: ['me', studentNo, 'notifications'] }),
+  })
+}
+
+export function useExamPeriods(adminToken: string) {
+  return useQuery({
+    // 토큰은 캐시 키에 넣지 않는다. 토큰을 바꾸면 화면이 ['admin'] 캐시를 지운다.
+    queryKey: ['admin', 'exam-periods'],
+    queryFn: () => api<ExamPeriodsResponse>('/admin/exam-periods', { adminToken }),
+    enabled: Boolean(adminToken),
+    retry: false,
+  })
+}
+
+/** 시험기간을 바꾼 뒤 관리자 목록과 운영 시간(홈 배지)을 다시 읽는다. */
+function useRefreshAfterExamChange() {
+  const client = useQueryClient()
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ['admin'] }),
+      client.invalidateQueries({ queryKey: ['opening-hours'] }),
+    ])
+}
+
+export function useRegisterExamPeriod(adminToken: string) {
+  const refresh = useRefreshAfterExamChange()
+  return useMutation({
+    mutationFn: (input: { startDate: string; endDate: string; note: string }) =>
+      api<ExamPeriodResponse>('/admin/exam-periods', {
+        method: 'POST',
+        adminToken,
+        body: { start_date: input.startDate, end_date: input.endDate, note: input.note || null },
+      }),
+    onSettled: refresh,
+  })
+}
+
+export function useDeleteExamPeriod(adminToken: string) {
+  const refresh = useRefreshAfterExamChange()
+  return useMutation({
+    mutationFn: (periodId: number) =>
+      api<ExamPeriodResponse>(`/admin/exam-periods/${periodId}`, { method: 'DELETE', adminToken }),
+    onSettled: refresh,
+  })
+}
+
+/** 시연 시계를 옮기거나 데이터를 초기화하면 시각에 매인 화면을 모두 다시 읽는다. */
+function useRefreshEverything() {
+  const client = useQueryClient()
+  return () => client.invalidateQueries()
+}
+
+export function useMoveClock() {
+  const refresh = useRefreshEverything()
+  return useMutation({
+    mutationFn: (change: { advance_minutes: number } | { set_to: string }) =>
+      api<ClockResponse>('/demo/clock', { method: 'POST', body: change }),
+    onSettled: refresh,
+  })
+}
+
+export function useResetDemo() {
+  const refresh = useRefreshEverything()
+  return useMutation({
+    mutationFn: () => api<{ server_now: string }>('/demo/reset', { method: 'POST' }),
+    onSettled: refresh,
   })
 }
