@@ -28,8 +28,10 @@ export function AssignmentSheet({ seat, onClose }: { seat: Seat; onClose: () => 
 
     try {
       const result = await register.mutateAsync({ ...identity, seatNo: seat.seat_no })
-      if (!student) saveStudent(identity)
-      toast.success(`${seat.seat_no}석 이용을 기록했습니다. 종료 예정 ${formatDayTime(result.usage.ends_at)}`)
+      if (!student) {
+        saveStudent(identity)
+        toast.success(`${seat.seat_no}석 이용을 기록했습니다. 종료 예정 ${formatDayTime(result.usage.ends_at)}`)
+      }
       onClose()
     } catch (requestError) {
       setError(errorMessage(requestError))
