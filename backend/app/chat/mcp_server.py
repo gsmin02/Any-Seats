@@ -3,20 +3,37 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from dataclasses import asdict
 from datetime import datetime
 from functools import lru_cache
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
+from pydantic import BaseModel
 
-from app.chat.library import LibraryIndex
+from app.api.opening_hours import OpeningHoursResponse
+from app.api.seats import AvailableSeatsResponse
+from app.chat.library import LibraryIndex, Passage
 from app.chat.queries import LibraryQueries
 from app.config import Settings
 from app.db import create_pool
 
 logger = logging.getLogger(__name__)
 READ_ONLY = ToolAnnotations(readOnlyHint=True)
+
+
+class LibrarySearchResult(BaseModel):
+    passages: list[Passage]
+
+
+class UsageStatus(BaseModel):
+    seat_no: str
+    ends_at: datetime
+    checkin_deadline: datetime
+    extension_count: int
+
+
+class UsageStatusResult(BaseModel):
+    usage: UsageStatus | None
 
 
 def create_server(settings: Settings) -> FastMCP:
@@ -53,17 +70,16 @@ def create_server(settings: Settings) -> FastMCP:
     server = FastMCP("Any Seats library", lifespan=lifespan)
 
     @server.tool(annotations=READ_ONLY)
-    async def search_library_docs(query: str) -> dict:
+    async def search_library_docs(query: str) -> LibrarySearchResult:
         """열람실 시설 및 좌석 규정, 시험기간과 야간 수칙을 검색합니다."""
         index = await get_index()
         matches = await asyncio.to_thread(index.search, query)
-        return {"passages": [asdict(passage) for passage in matches]}
+        return LibrarySearchResult(passages=matches)
 
     @server.tool(annotations=READ_ONLY)
-    async def get_operating_hours(now: datetime) -> dict:
+    async def get_operating_hours(now: datetime) -> OpeningHoursResponse:
         """현재 운영 여부와 첫 폐관 또는 다음 개관 시각을 조회합니다."""
-        hours = await asyncio.to_thread(queries.operating_hours, now)
-        return hours.model_dump(mode="json")
+        return await asyncio.to_thread(queries.operating_hours, now)
 
     @server.tool(annotations=READ_ONLY)
     async def find_available_seats(
@@ -71,18 +87,17 @@ def create_server(settings: Settings) -> FastMCP:
         window: bool | None = None,
         outlet: bool | None = None,
         partition: bool | None = None,
-    ) -> dict:
+    ) -> AvailableSeatsResponse:
         """좌석 조건과 일치하는 빈자리 수 및 최대 세 좌석을 조회합니다."""
-        seats = await asyncio.to_thread(
+        return await asyncio.to_thread(
             queries.available_seats, now, window=window, outlet=outlet, partition=partition
         )
-        return seats.model_dump(mode="json")
 
     @server.tool(annotations=READ_ONLY)
-    async def get_my_usage_status(student_no: str, now: datetime) -> dict:
+    async def get_my_usage_status(student_no: str, now: datetime) -> UsageStatusResult:
         """요청한 학생 본인의 현재 이용 기록을 조회합니다."""
         usage = await asyncio.to_thread(queries.my_usage, student_no, now)
-        return {"usage": usage}
+        return UsageStatusResult(usage=UsageStatus.model_validate(usage) if usage else None)
 
     return server
 

@@ -57,13 +57,14 @@ class LibraryIndex:
         self.embeddings = OllamaEmbeddings(
             model="nomic-embed-text", base_url=ollama_url, client_kwargs={"timeout": 15}
         )
-        self.collection = chromadb.EphemeralClient().create_collection(
+        vectors = self.embeddings.embed_documents([f"search_document: {t}" for t in texts])
+        self.collection = chromadb.EphemeralClient().get_or_create_collection(
             "library", configuration={"hnsw": {"space": "cosine"}}, embedding_function=None
         )
-        self.collection.add(
+        self.collection.upsert(
             ids=[str(index) for index in range(len(texts))],
             documents=texts,
-            embeddings=self.embeddings.embed_documents([f"search_document: {t}" for t in texts]),
+            embeddings=vectors,
         )
 
     def search(self, query: str) -> list[Passage]:
