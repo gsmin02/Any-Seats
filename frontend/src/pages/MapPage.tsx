@@ -71,8 +71,15 @@ export function MapPage() {
       {map.isPending && <p role="status" className="text-sm text-muted-foreground">배치도를 불러오는 중입니다.</p>}
       {map.data && (
         <p className="text-xs text-muted-foreground">
-          {isFiltered ? '조건에 맞는 빈자리만 선택할 수 있습니다.' : '초록색 빈자리를 선택할 수 있습니다.'}
+          {isFiltered ? '조건에 맞는 빈자리만 선택할 수 있습니다.' : '테두리가 있는 빈자리를 선택할 수 있습니다.'}
         </p>
+      )}
+      {map.data && (
+        <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground" aria-label="좌석 표시">
+          <li className="flex items-center gap-1.5"><span aria-hidden className="size-4 rounded border-2 border-primary bg-card" />빈자리</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="size-4 rounded bg-muted" />이용 중·현황 없음</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="size-4 rounded border border-dashed border-muted-foreground" />사용 중지</li>
+        </ul>
       )}
       {zones.map((zone) => {
         const zoneSeats = seats.filter((seat) => seat.zone === zone)
@@ -93,7 +100,7 @@ export function MapPage() {
                     disabled={!selectable}
                     onClick={() => setSelected(seat)}
                     style={{ gridColumn: seat.col, gridRow: seat.row }}
-                    className={`flex min-h-11 items-center justify-center rounded-md text-xs font-semibold tabular-nums transition-colors ${selectable ? 'bg-secondary text-accent-foreground hover:bg-primary hover:text-primary-foreground' : 'bg-muted text-muted-foreground'} ${isFiltered && !selectable ? 'opacity-50' : ''}`}
+                    className={`flex min-h-11 items-center justify-center rounded-md text-xs font-semibold tabular-nums transition-colors ${selectable ? 'border-2 border-primary bg-card text-accent-foreground hover:bg-primary hover:text-primary-foreground' : seat.status === 'disabled' ? 'border border-dashed border-muted-foreground text-muted-foreground' : 'bg-muted text-muted-foreground'} ${isFiltered && available && !matches ? 'opacity-60' : ''}`}
                   >
                     {seat.seat_no.split('-')[1]}
                   </button>

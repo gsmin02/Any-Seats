@@ -126,7 +126,7 @@ export function StudentButton() {
     <>
       <Button
         variant="ghost"
-        className="h-10 gap-1.5 px-2.5 text-sm"
+        className="h-11 gap-1.5 px-2.5 text-sm"
         onClick={() => setOpen(true)}
         aria-label={student ? `${student.name} 학번·이름 바꾸기` : '학번·이름 입력'}
       >
