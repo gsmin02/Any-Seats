@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, api, serverNow } from './api'
+import { ApiError, api, onServerClockChange, serverNow } from './api'
 
 function respond(status: number, body: unknown) {
   return vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }))
@@ -64,5 +64,17 @@ describe('api', () => {
 
     vi.advanceTimersByTime(5_000)
     expect(new Date(serverNow()).toISOString()).toBe('2026-12-02T05:10:05.000Z')
+  })
+
+  it('서버 시계 차이가 크게 바뀔 때만 구독자에게 알린다', async () => {
+    const listener = vi.fn()
+    const unsubscribe = onServerClockChange(listener)
+    vi.stubGlobal('fetch', respond(200, { server_now: '2030-01-01T09:00:00+09:00' }))
+    await api('/health')
+    expect(listener).toHaveBeenCalledTimes(1)
+    vi.stubGlobal('fetch', respond(200, { server_now: new Date(serverNow()).toISOString() }))
+    await api('/health')
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
   })
 })
