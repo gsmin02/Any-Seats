@@ -103,3 +103,40 @@ Docker Compose에서 Orca 브라우저의 390×844 모바일 뷰포트로 확인
 | [배정 안내](screenshots/step-2/assignment.png) | 선택 좌석과 학교 앱에서 먼저 처리할 절차 |
 | [알림함](screenshots/step-2/inbox.png) | 배정 기록과 새 입실 확인 알림, 모두 읽음 |
 | [예고 만료](screenshots/step-2/expired-reminder.png) | 기한이 지난 입실 예고는 알림함에만 남고 새 종료 예고만 미읽음으로 표시 |
+
+## STEP 3 — 3분 데모 완주
+
+2026-12-07 01:04~01:06(KST)에 깨끗한 상태에서 실제 Ollama로 [3분 데모](demo.md)를 완주했습니다.
+`docker compose down -v`로 데이터베이스 볼륨을 지운 뒤 `docker compose up --build --wait`로
+네 컨테이너가 29초 만에 healthy가 됐습니다. 모델 볼륨은 이전에 받은 것을 그대로 썼고,
+`ollama pull`로 `qwen2.5:3b`(`357c53fb659c`)와 `nomic-embed-text`(`0a109f422b47`)가 최신인지
+확인했습니다. 대화 모델 첫 적재(예열)는 25.9초였습니다.
+
+화면 조작은 [E2E 테스트](../frontend/e2e/demo.spec.ts)가 대본 순서대로 따라갔습니다
+(`LLM_MODE=ollama`, Pixel 7 뷰포트). 테스트는 18.1초에 통과했고, 단계별 화면 10장과
+[녹화 영상](screenshots/step-3/demo.webm)을 남겼습니다. 사람이 설명하며 진행하는 시간은
+빠지므로 실제 발표는 대본대로 3분이 걸립니다.
+
+| 대본 시점 | 화면 | 확인 내용 |
+| --- | --- | --- |
+| 0:00 | [추천](screenshots/step-3/01-recommendation.png) | 창가·콘센트 빈자리 카드와 `[문서 2 §3]` 연장 규정 인용 |
+| 0:30 | [배정 완료](screenshots/step-3/02-assigned.png) | '배정 완료를 기록했습니다' 토스트, 알림 벨 미읽음 1건 |
+| 1:00 | [중복 기록](screenshots/step-3/03-already-recorded.png) | 같은 좌석을 다시 누르면 기존 기록과 '내 이용에서 확인' 안내 |
+| 1:20 | [입실 확인](screenshots/step-3/04-checkin-reminder.png) | 시연 시계 +10분 뒤 입실 확인 알림 토스트 |
+| 1:40 | [연장 완료](screenshots/step-3/05-extended.png) | 종료 30분 전 예고 뒤 '연장 완료', 새 종료 시각과 연장 1회 |
+| 1:50 | [알림함](screenshots/step-3/06-inbox.png) | 연장으로 효력이 끝난 종료 예고 표시 |
+| 2:00 | [시험기간 등록](screenshots/step-3/07-exam-period.png) | 관리자 화면에서 오늘부터 닷새 시험기간 등록 |
+| 2:20 | [홈 배지](screenshots/step-3/08-home-exam-mode.png) | 운영 모드 배지 '시험기간 24시간 개방' |
+| 2:40 | [챗봇 운영 시간](screenshots/step-3/09-chat-hours.png) | "오늘 몇 시까지 해?"에 시험기간 연속 개방 기준으로 답변 |
+| 3:00 | [반납 완료](screenshots/step-3/10-returned.png) | '반납을 기록했습니다.'와 이용 없음 빈 상태 |
+
+데모의 두 질문은 서버가 도구를 바로 고르는 명확한 질문입니다([ADR 0030](adr/0030-chat-tool-routing.md)).
+그래서 이 흐름에서 Ollama는 규정 검색 임베딩(`/api/embed`)만 처리했습니다.
+대화 모델이 도구와 근거를 고르는 모호한 질문은 아래 챗봇 재평가에서 확인했습니다.
+같은 E2E는 CI에서 가짜 LLM 모드(`LLM_MODE=fake`)로도 돕니다([ADR 0033](adr/0033-fake-llm-mode.md)).
+
+```sh
+cd frontend
+E2E_SCREENSHOTS=../docs/screenshots/step-3 E2E_BASE_URL=http://127.0.0.1:8080 npm run e2e
+# 영상은 test-results/<테스트 이름>/video.webm에 생깁니다.
+```

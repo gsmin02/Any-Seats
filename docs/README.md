@@ -129,7 +129,7 @@ AI 없이도 "빈자리 조회 → '배정 완료' → 알림 → '연장 완료
 - [x] E2E(Playwright, 모바일 뷰포트): 3분 데모 흐름 전체, 가짜 LLM 모드로도 실행
 - [ ] 문서 마무리: docs/demo.md(3분 데모 대본과 순서), README 실행 방법·스크린샷·구조도, ADR 최종 정리
 - [ ] 최종 측정: 조건 일치율, 근거 인용률, 현황 신선도, 알림 지연을 docs/evaluation.md에 기록
-- [ ] 3분 데모 완주: 깨끗한 상태에서 docker compose up 후 실제 Ollama로 완주, 스크린샷
+- [x] 3분 데모 완주: 깨끗한 상태에서 docker compose up 후 실제 Ollama로 완주, 스크린샷
 
 ## 범위 밖
 

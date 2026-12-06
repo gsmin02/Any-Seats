@@ -3,6 +3,7 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
 // 3분 데모 흐름 전체(docs/demo.md). 가짜 LLM 모드(LLM_MODE=fake)와 실제 Ollama 모두에서 돈다.
 const ADMIN_TOKEN = process.env.E2E_ADMIN_TOKEN ?? 'change-me-admin'
 const STUDENT = { no: '2026000001', name: '김자리' }
+const SHOTS = process.env.E2E_SCREENSHOTS
 
 function seoulToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
@@ -20,6 +21,11 @@ async function prepare(request: APIRequestContext) {
     if (seats.matched_count > 0) return
   }
   throw new Error('창가·콘센트 빈자리가 있는 시연 시각을 찾지 못했습니다.')
+}
+
+/** E2E_SCREENSHOTS 폴더가 주어지면 단계 화면을 남긴다(시연 기록용). */
+async function shot(page: Page, name: string) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
 }
 
 async function openDemoTools(page: Page) {
@@ -56,10 +62,12 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   const cards = conversation.getByRole('list', { name: '추천 좌석' })
   const firstSeat = cards.getByRole('button', { name: /석 배정 완료 안내$/ }).first()
   const seatNo = (await firstSeat.getAttribute('aria-label'))!.split('석')[0]
+  await shot(page, '01-recommendation')
   await firstSeat.click()
   await page.getByRole('dialog', { name: `${seatNo}석` }).getByRole('button', { name: '배정 완료' }).click()
   await expect(page.getByText('배정 완료를 기록했습니다')).toBeVisible()
   await expect(page.getByRole('button', { name: /^알림, 읽지 않음 1건$/ })).toBeVisible()
+  await shot(page, '02-assigned')
 
   // 1:00~2:00 다시 '배정 완료' → 409 안내
   await firstSeat.click()
@@ -67,6 +75,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   await again.getByRole('button', { name: '배정 완료' }).click()
   await expect(again.getByRole('alert')).toContainText(`이미 ${seatNo}석 이용 기록이 있습니다`)
   await expect(again.getByRole('link', { name: '내 이용에서 확인' })).toBeVisible()
+  await shot(page, '03-already-recorded')
   await closeSheet(page)
 
   await tab(page, '내 이용')
@@ -79,6 +88,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   await expect(tools.getByRole('status')).toContainText('입실 확인 알림 1건')
   await closeSheet(page)
   await expect(page.getByText('학교 앱에서 입실 확인을 해 주세요')).toBeVisible()
+  await shot(page, '04-checkin-reminder')
 
   // 종료 30분 전으로 → 종료 예고 → '연장 완료' → 이전 예고 효력 상실, 새 종료 시각
   tools = await openDemoTools(page)
@@ -89,10 +99,12 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   await page.getByRole('button', { name: '연장 완료' }).click()
   await expect(page.getByText(/^새 종료 시각은 .+입니다\.$/)).toBeVisible()
   await expect(page.getByText('연장 기록').locator('..')).toContainText('1회')
+  await shot(page, '05-extended')
 
   await page.getByRole('button', { name: /^알림/ }).click()
   const inbox = page.getByRole('dialog', { name: '알림함' })
   await expect(inbox.getByText('효력이 끝난 알림').first()).toBeVisible()
+  await shot(page, '06-inbox')
   await closeSheet(page)
 
   // 2:00~3:00 관리자 화면에서 오늘부터 시험기간 등록 → 홈 배지 '24시간 개방'
@@ -102,18 +114,22 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   await expect(page.getByText(/등록된 시험기간이 없습니다/)).toBeVisible()
   await page.getByRole('button', { name: '시험기간 등록' }).click()
   await expect(page.getByText(/을 시험기간으로 등록했습니다\./)).toBeVisible()
+  await shot(page, '07-exam-period')
 
   await tab(page, '홈')
   await expect(page.getByText('시험기간 24시간 개방')).toBeVisible()
+  await shot(page, '08-home-exam-mode')
 
   // 챗봇 "오늘 몇 시까지 해?" → 시험기간 기준 답변
   await tab(page, '챗봇')
   await page.getByRole('button', { name: '오늘 몇 시까지 해?' }).click()
   await expect(page.getByText(/등록된 시험기간이라 자정을 넘어 연속 개방합니다/)).toBeVisible()
+  await shot(page, '09-chat-hours')
 
   // '반납 완료'
   await tab(page, '내 이용')
   await page.getByRole('button', { name: '반납 완료' }).click()
   await expect(page.getByText('반납을 기록했습니다.')).toBeVisible()
   await expect(page.getByText('이용 중인 좌석이 없습니다.')).toBeVisible()
+  await shot(page, '10-returned')
 })
