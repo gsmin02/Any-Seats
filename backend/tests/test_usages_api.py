@@ -230,3 +230,10 @@ def test_seat_whose_previous_usage_expired_can_be_recorded_again(api):
     register(api)
     api.time.set(kst(2026, 12, 2, 18, 1))  # 정리 작업 전이라도 만료된 기록은 먼저 끝낸다.
     assert register(api, student_no="2026000002").status_code == 201
+
+
+def test_registering_the_same_seat_again_reports_own_usage(api):
+    register(api)
+    body = register(api).json()
+    assert body["code"] == "ACTIVE_USAGE_EXISTS"
+    assert body["usage"]["seat_no"] == "A-01"

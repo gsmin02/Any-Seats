@@ -124,11 +124,15 @@ def start_usage(
         with conn.transaction():
             usage_id = _insert_usage(conn, member_id, seat["id"], plan, now)
     except errors.UniqueViolation as exc:
-        if exc.diag.constraint_name == "usages_one_active_per_member":
-            raise _active_usage_error(conn, member_id) from None
-        if exc.diag.constraint_name == "usages_one_active_per_seat":
-            raise _seat_taken_error(conn, seat_no, seat) from None
-        raise
+        if exc.diag.constraint_name not in (
+            "usages_one_active_per_member",
+            "usages_one_active_per_seat",
+        ):
+            raise
+        # 두 제약이 함께 걸릴 수 있다(같은 학생이 같은 좌석을 다시 기록). 본인 기록을 먼저 알린다.
+        if active := _active_usage_error(conn, member_id):
+            raise active from None
+        raise _seat_taken_error(conn, seat_no, seat) from None
     add_notification(
         conn,
         member_id=member_id,
@@ -162,11 +166,13 @@ def _insert_usage(
     ).fetchone()["id"]
 
 
-def _active_usage_error(conn: psycopg.Connection, member_id: int) -> RuleViolation:
-    """기존 기록과 다시 등록할 수 있는 방법을 함께 알려 준다(발표 v4 17장)."""
+def _active_usage_error(conn: psycopg.Connection, member_id: int) -> RuleViolation | None:
+    """기존 기록과 다시 등록할 수 있는 방법을 함께 알려 준다(발표 v4 17장). 없으면 None."""
     current = conn.execute(
         _USAGE_SELECT + "WHERE u.member_id = %s AND u.status = 'ACTIVE'", (member_id,)
     ).fetchone()
+    if current is None:
+        return None
     return RuleViolation(
         "ACTIVE_USAGE_EXISTS",
         f"이미 {current['seat_no']}석 이용 기록이 있습니다(종료 {hm(current['ends_at'])}). "
