@@ -24,11 +24,23 @@ export function serverNow(): number {
   return Date.now() + serverOffsetMs
 }
 
+const clockListeners = new Set<() => void>()
+
+/** 서버 시계 차이가 바뀌면(첫 응답, 시연 시계 이동) 알린다. 해제 함수를 돌려준다. */
+export function onServerClockChange(listener: () => void): () => void {
+  clockListeners.add(listener)
+  return () => clockListeners.delete(listener)
+}
+
 function syncServerClock(body: unknown) {
   const iso = (body as { server_now?: unknown } | null)?.server_now
   if (typeof iso !== 'string') return
   const time = Date.parse(iso)
-  if (!Number.isNaN(time)) serverOffsetMs = time - Date.now()
+  if (Number.isNaN(time)) return
+  const previous = serverOffsetMs
+  serverOffsetMs = time - Date.now()
+  // 응답 지연으로 생기는 작은 흔들림은 무시하고, 화면 시각이 눈에 띄게 바뀔 때만 알린다.
+  if (Math.abs(serverOffsetMs - previous) > 1000) clockListeners.forEach((listener) => listener())
 }
 
 interface RequestOptions {

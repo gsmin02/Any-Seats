@@ -17,6 +17,8 @@ export default defineConfig({
     timezoneId: 'Asia/Seoul',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // 시연 기록용: E2E_SCREENSHOTS를 주면 단계별 화면과 함께 영상도 남긴다(docs/demo.md).
+    video: process.env.E2E_SCREENSHOTS ? 'on' : 'off',
   },
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
 })
