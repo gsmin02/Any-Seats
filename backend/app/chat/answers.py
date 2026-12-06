@@ -21,9 +21,20 @@ class RecommendationCard(BaseModel):
     guidance: str = ASSIGNMENT_GUIDANCE
 
 
+# 확인 불가 사유별 안내(발표 v4 17장). 추측하지 않고 다음 행동을 알려 준다.
+FALLBACKS = {
+    "no_evidence": UNKNOWN,
+    "tool_error": f"{UNKNOWN}. 조회 도구가 응답하지 않았습니다. 배치도에서 직접 확인해 주세요.",
+    "timeout": f"{UNKNOWN}. 답변이 20초 안에 끝나지 않았습니다. 배치도에서 직접 확인해 주세요.",
+}
+Fallback = Literal["no_evidence", "tool_error", "timeout"]
+
+
 class ChatReply(BaseModel):
     server_now: datetime
     answer: str = UNKNOWN
+    # 확인 불가로 끝난 사유. 답을 확인했으면 None
+    fallback: Fallback | None = None
     citations: list[str] = Field(default_factory=list)
     card: RecommendationCard | None = None
     tools_used: list[str] = Field(default_factory=list)
@@ -86,4 +97,10 @@ def render_answer(selection: str, tools: dict[str, dict], now: datetime) -> Chat
                 reply.citations.append(passage["citation"])
                 break
     reply.answer = "\n".join(parts) or UNKNOWN
+    if reply.answer == UNKNOWN:
+        reply.fallback = "no_evidence"
     return reply
+
+
+def fallback_reply(now: datetime, reason: Fallback) -> ChatReply:
+    return ChatReply(server_now=now, answer=FALLBACKS[reason], fallback=reason)

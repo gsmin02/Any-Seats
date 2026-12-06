@@ -45,6 +45,8 @@ export interface AvailableSeatsResponse {
 
 export interface ChatReply {
   answer: string
+  /** 확인 불가로 끝난 사유. 확인한 답이면 null */
+  fallback?: 'no_evidence' | 'tool_error' | 'timeout' | null
   citations: string[]
   card: { type: 'RECOMMEND_CARD'; seats: Seat[]; guidance: string } | null
 }
@@ -106,6 +108,11 @@ export interface Usage {
 export interface UsageResponse {
   server_now: string
   usage: Usage
+}
+
+export interface RegisteredUsageResponse extends UsageResponse {
+  /** 첫 폐관 때문에 1회 이용 시간보다 짧게 기록했는지 */
+  shortened: boolean
 }
 
 export interface MyUsageResponse {

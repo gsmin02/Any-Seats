@@ -5,11 +5,14 @@ const BASE = '/api'
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  /** 오류 응답의 추가 정보(usage, alternatives, available_from 등) */
+  readonly details: Record<string, unknown>
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: Record<string, unknown> = {}) {
     super(message)
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -59,11 +62,12 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const body: unknown = await response.json().catch(() => null)
   syncServerClock(body)
   if (!response.ok) {
-    const error = body as { code?: string; message?: string } | null
+    const error = body as ({ code?: string; message?: string } & Record<string, unknown>) | null
     throw new ApiError(
       response.status,
       error?.code ?? `HTTP_${response.status}`,
       error?.message ?? '요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+      error ?? {},
     )
   }
   return body as T

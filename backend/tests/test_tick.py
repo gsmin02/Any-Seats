@@ -84,11 +84,11 @@ def test_extension_brings_a_new_end_reminder_for_the_new_end(api, db):
 
 def test_tick_ends_due_usages_as_expired_or_closed(api, db):
     register(api, seat_no="A-01")
+    assert api.tick_at(kst(2026, 12, 2, 18, 0)).ended == 1
     api.time.set(kst(2026, 12, 2, 19, 30))
     api.client.post(
         "/usages", json={"student_no": "2026000002", "name": "이좌석", "seat_no": "B-01"}
     )
-    assert api.tick_at(kst(2026, 12, 2, 18, 0)).ended == 1
     assert api.tick_at(kst(2026, 12, 2, 22, 0)).ended == 1
     rows = db.execute("SELECT end_reason, ended_at FROM usages ORDER BY id").fetchall()
     assert rows == [

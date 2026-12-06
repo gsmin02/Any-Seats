@@ -38,3 +38,4 @@
 | [0031](0031-admin-exam-period-api.md) | 관리자 시험기간 API 세부 | 채택됨 |
 | [0032](0032-demo-tools.md) | 시연 도구: 데이터 초기화와 화면 배치 | 채택됨 |
 | [0033](0033-fake-llm-mode.md) | 데모 질문 처리와 가짜 LLM 모드 | 채택됨 |
+| [0034](0034-exception-guidance.md) | 예외 상황의 사용자 안내 | 채택됨 |

@@ -65,7 +65,12 @@ function Conversation({ studentNo }: { studentNo: string }) {
         signal: AbortSignal.timeout(22_000),
       })
     } catch {
-      reply = { answer: UNKNOWN, citations: [], card: null }
+      reply = {
+        answer: `${UNKNOWN}. 서버에서 답을 받지 못했습니다. 배치도에서 직접 확인해 주세요.`,
+        fallback: 'tool_error',
+        citations: [],
+        card: null,
+      }
     }
     setTurns((previous) => [...previous.slice(0, -1), { question, reply }])
   }
@@ -84,7 +89,7 @@ function Conversation({ studentNo }: { studentNo: string }) {
           <li key={index} className="grid gap-2">
             <p className="max-w-[90%] justify-self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-sm text-primary-foreground">{question}</p>
             <div className="grid gap-3 rounded-2xl rounded-tl-sm border bg-card p-4">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{reply?.answer ?? '확인 중입니다…'}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{reply?.answer ?? '확인 중입니다… 로컬 모델이 답을 만들면 20초까지 걸릴 수 있습니다.'}</p>
               {reply?.answer.includes(UNKNOWN) && (
                 <Button asChild variant="outline" className="h-11 justify-self-start">
                   <Link to="/map"><LayoutGrid aria-hidden />배치도 바로가기</Link>

@@ -1,6 +1,6 @@
 """'배정 완료'(POST /usages)와 내 이용 조회(GET /me/usage)."""
 
-from tests.support import kst
+from tests.support import kst, set_seat_status
 
 STUDENT_NO = "2026000001"
 
@@ -38,6 +38,7 @@ def test_register_records_four_hour_usage(api):
             "ended_at": None,
             "end_reason": None,
         },
+        "shortened": False,
     }
 
 
@@ -192,3 +193,40 @@ def test_my_usage_requires_student_no_header(api):
     response = api.client.get("/me/usage")
     assert response.status_code == 422
     assert response.json()["code"] == "INVALID_REQUEST"
+
+
+def test_rejection_shows_existing_usage_and_how_to_register_again(api):
+    register(api)
+    body = register(api, seat_no="B-01").json()
+    assert body["usage"] == {"id": 1, "seat_no": "A-01", "ends_at": "2026-12-02T18:00:00+09:00"}
+    assert body["message"] == (
+        "이미 A-01석 이용 기록이 있습니다(종료 18:00). "
+        "학교 앱에서 반납한 뒤 '반납 완료'를 누르고 다시 등록해 주세요."
+    )
+
+
+def test_registration_reports_shortened_end_before_closing(api):
+    assert register(api).json()["shortened"] is False
+    api.client.post("/demo/reset")
+    api.time.set(kst(2026, 12, 2, 19, 30))
+    body = register(api).json()
+    assert body["shortened"] is True
+    assert body["usage"]["ends_at"] == "2026-12-02T22:00:00+09:00"
+
+
+def test_seat_recorded_by_another_student_is_rejected_with_alternatives(api, db):
+    set_seat_status(db, {"A-07", "C-01", "B-01"}, kst(2026, 12, 2, 14, 0))
+    assert register(api).status_code == 201
+    response = register(api, student_no="2026000002")
+    assert response.status_code == 409
+    body = response.json()
+    assert body["code"] == "SEAT_ALREADY_ASSIGNED"
+    # A-01은 창가·콘센트 좌석이므로 같은 속성의 빈자리부터 추천한다.
+    assert body["alternatives"] == ["A-07", "C-01"]
+    assert db.execute("SELECT count(*) AS n FROM members").fetchone()["n"] == 1
+
+
+def test_seat_whose_previous_usage_expired_can_be_recorded_again(api):
+    register(api)
+    api.time.set(kst(2026, 12, 2, 18, 1))  # 정리 작업 전이라도 만료된 기록은 먼저 끝낸다.
+    assert register(api, student_no="2026000002").status_code == 201

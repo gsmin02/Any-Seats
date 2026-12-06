@@ -109,3 +109,33 @@ def test_hours_answer_mentions_upcoming_exam_period():
     assert "다음 시험기간은 12월 14일 07:00부터입니다." in hours_answer(
         hours(exam_periods=[period])
     )
+
+
+def test_tool_failure_and_timeout_explain_why_unknown(api, monkeypatch):
+    session = AsyncMock()
+    session.call_tool.return_value = CallToolResult(
+        content=[], structuredContent=None, isError=True
+    )
+    model = FakeToolModel(responses=[AIMessage(content="0")])
+    api.client.app.state.chat = ChatService(LibraryAgent(session, model))
+    failed = api.client.post("/chat", headers=STUDENT, json={"message": "빈자리 찾아줘"}).json()
+    assert failed["fallback"] == "tool_error"
+    assert failed["answer"].startswith("확인되지 않습니다. 조회 도구가 응답하지 않았습니다.")
+
+    async def slow(name, arguments):
+        raise TimeoutError
+
+    session.call_tool.side_effect = slow
+    late = api.client.post("/chat", headers=STUDENT, json={"message": "빈자리 찾아줘"}).json()
+    assert late["fallback"] == "timeout"
+    assert "20초" in late["answer"]
+
+
+def test_no_evidence_keeps_plain_unknown(api):
+    session = AsyncMock()
+    session.call_tool.return_value = CallToolResult(content=[], structuredContent={"passages": []})
+    api.client.app.state.chat = ChatService(
+        LibraryAgent(session, FakeToolModel(responses=[AIMessage(content="0")]))
+    )
+    reply = api.client.post("/chat", headers=STUDENT, json={"message": "좌석 반납 방법?"}).json()
+    assert (reply["answer"], reply["fallback"]) == ("확인되지 않습니다", "no_evidence")
