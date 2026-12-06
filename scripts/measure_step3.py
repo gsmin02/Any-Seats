@@ -18,6 +18,7 @@ from statistics import mean
 KST = timezone(timedelta(hours=9))
 CLIENT_POLL_SECONDS = 15  # 화면의 알림 폴링 간격(ADR 0009)
 TICK_SECONDS = 15  # 정리 작업 주기(ADR 0008)
+NOTIFICATION_TIMEOUT_SECONDS = 120
 ATTRIBUTES = ("window", "outlet", "partition")
 
 
@@ -51,10 +52,13 @@ def condition_match(base: str) -> dict:
     for combo in itertools.product((None, True, False), repeat=3):
         wanted = {ATTRIBUTES[i]: value for i, value in enumerate(combo) if value is not None}
         query = urllib.parse.urlencode({k: str(v).lower() for k, v in wanted.items()})
-        found = request(base, "GET", f"/seats/available?{query}")
-        board = request(base, "GET", "/seats")
-        if found["status_updated_at"] != board["status_updated_at"]:
-            board = request(base, "GET", "/seats")  # 그 사이 현황이 갱신되면 다시 읽는다.
+        for _ in range(3):  # 두 요청 사이에 현황이 갱신되면 둘 다 다시 읽는다.
+            found = request(base, "GET", f"/seats/available?{query}")
+            board = request(base, "GET", "/seats")
+            if found["status_updated_at"] == board["status_updated_at"]:
+                break
+        else:
+            raise SystemExit(f"{wanted}: 같은 갱신 시각의 응답을 얻지 못했습니다.")
         expected = {
             seat["seat_no"]
             for seat in board["seats"]
@@ -77,14 +81,21 @@ def condition_match(base: str) -> dict:
 def freshness(base: str, seconds: int, interval: float) -> dict:
     """현황 갱신 시각과 서버 시각의 차이를 일정 간격으로 표본 추출한다."""
     ages = []
+    missing = 0  # 현황을 아직 한 번도 읽지 못한 표본(status_updated_at이 null)
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         board = request(base, "GET", "/seats")
-        age = parse(board["server_now"]) - parse(board["status_updated_at"])
-        ages.append(age.total_seconds())
+        if board["status_updated_at"] is None:
+            missing += 1
+        else:
+            age = parse(board["server_now"]) - parse(board["status_updated_at"])
+            ages.append(age.total_seconds())
         time.sleep(interval)
+    if not ages:
+        raise SystemExit("좌석 현황 갱신 시각이 있는 표본이 없습니다.")
     return {
         "freshness_samples": len(ages),
+        "freshness_missing": missing,
         "freshness_mean_s": round(mean(ages), 1),
         "freshness_max_s": round(max(ages), 1),
         "freshness_over_60s": sum(age > 60 for age in ages),
@@ -102,6 +113,8 @@ def notification_delay(base: str, samples: int, lead: float) -> dict:
         time.sleep(random.uniform(0, TICK_SECONDS))
         student = f"20269{index:05d}"
         seats = request(base, "GET", "/seats/available")["seats"]
+        if not seats:
+            raise SystemExit("빈자리가 없어 알림 지연을 잴 수 없습니다.")
         started = request(
             base,
             "POST",
@@ -112,11 +125,14 @@ def notification_delay(base: str, samples: int, lead: float) -> dict:
         before = (due - timedelta(seconds=lead)).isoformat()
         request(base, "POST", "/demo/clock", {"set_to": before})
         headers = {"X-Student-No": student}
+        give_up = time.monotonic() + NOTIFICATION_TIMEOUT_SECONDS
         while True:
             inbox = request(base, "GET", "/me/notifications", headers=headers)
             if any(n["kind"] == "checkin_reminder" for n in inbox["notifications"]):
                 delay = (parse(inbox["server_now"]) - due).total_seconds()
                 break
+            if time.monotonic() > give_up:
+                raise SystemExit(f"{student}: 제한 시간 안에 알림이 없습니다.")
             time.sleep(0.5)
         request(base, "POST", f"/usages/{started['id']}/return", headers=headers)
         delays.append(delay)

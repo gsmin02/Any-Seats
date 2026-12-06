@@ -97,13 +97,15 @@ LLM_MODE=fake docker compose up --build --wait web
 
 ### 테스트
 
+저장소 루트에서 실행합니다.
+
 ```sh
 # 백엔드: 실제 PostgreSQL이 필요합니다(TEST_DATABASE_URL).
-cd backend && uv run pytest
+(cd backend && uv run pytest)
 # 프런트엔드 단위 테스트
-cd frontend && npm test
+(cd frontend && npm test)
 # 3분 데모 E2E: 스택을 띄운 뒤 실행합니다. 시연 데이터를 지웁니다.
-cd frontend && npx playwright install chromium && E2E_BASE_URL=http://127.0.0.1:8080 npm run e2e
+(cd frontend && npx playwright install chromium && E2E_BASE_URL=http://127.0.0.1:8080 npm run e2e)
 ```
 
 ## 문서
