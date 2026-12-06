@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import chromadb
+from langchain_core.embeddings import Embeddings
 from langchain_ollama import OllamaEmbeddings
 from rank_bm25 import BM25Okapi
 
@@ -49,14 +50,18 @@ def tokenize(text: str) -> list[str]:
     ]
 
 
+def ollama_embeddings(ollama_url: str) -> OllamaEmbeddings:
+    return OllamaEmbeddings(
+        model="nomic-embed-text", base_url=ollama_url, client_kwargs={"timeout": 15}
+    )
+
+
 class LibraryIndex:
-    def __init__(self, directory: Path, ollama_url: str):
+    def __init__(self, directory: Path, embeddings: Embeddings):
         self.passages = load_passages(directory)
         texts = [passage.text for passage in self.passages]
         self.bm25 = BM25Okapi([tokenize(text) for text in texts])
-        self.embeddings = OllamaEmbeddings(
-            model="nomic-embed-text", base_url=ollama_url, client_kwargs={"timeout": 15}
-        )
+        self.embeddings = embeddings
         vectors = self.embeddings.embed_documents([f"search_document: {t}" for t in texts])
         self.collection = chromadb.EphemeralClient().get_or_create_collection(
             "library", configuration={"hnsw": {"space": "cosine"}}, embedding_function=None

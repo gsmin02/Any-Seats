@@ -13,6 +13,7 @@ from langchain_ollama import ChatOllama
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from app.chat.fake import FakeChatModel
 from app.chat.intent import FOLLOW_UP, RULES, faq_citation, identify
 from app.config import Settings
 
@@ -36,6 +37,7 @@ async def connect_tools(settings: Settings) -> AsyncIterator[ClientSession]:
             "READONLY_DB_PASSWORD": "",
             "LIBRARY_DOCS": str(settings.library_docs),
             "OLLAMA_URL": settings.ollama_url,
+            "LLM_MODE": settings.llm_mode,
         },
     )
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
@@ -50,6 +52,8 @@ class LibraryAgent:
 
     @classmethod
     def from_settings(cls, session: ClientSession, settings: Settings) -> "LibraryAgent":
+        if settings.llm_mode == "fake":
+            return cls(session, FakeChatModel())
         model = ChatOllama(
             model=settings.ollama_model,
             base_url=settings.ollama_url,
