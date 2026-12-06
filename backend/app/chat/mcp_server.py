@@ -12,7 +12,8 @@ from pydantic import BaseModel
 
 from app.api.opening_hours import OpeningHoursResponse
 from app.api.seats import AvailableSeatsResponse
-from app.chat.library import LibraryIndex, Passage
+from app.chat.fake import fake_embeddings
+from app.chat.library import LibraryIndex, Passage, ollama_embeddings
 from app.chat.queries import LibraryQueries
 from app.config import Settings
 from app.db import create_pool
@@ -45,7 +46,11 @@ def create_server(settings: Settings) -> FastMCP:
 
     @lru_cache(maxsize=1)
     def build_index() -> LibraryIndex:
-        return LibraryIndex(settings.library_docs, settings.ollama_url)
+        if settings.llm_mode == "fake":
+            embeddings = fake_embeddings()
+        else:
+            embeddings = ollama_embeddings(settings.ollama_url)
+        return LibraryIndex(settings.library_docs, embeddings)
 
     async def get_index() -> LibraryIndex:
         async with index_lock:

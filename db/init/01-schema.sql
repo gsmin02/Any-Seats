@@ -72,6 +72,8 @@ CREATE TABLE usages (
 
 -- 회원별 활성 이용 1건. 동시 요청도 데이터베이스가 마지막으로 막는다.
 CREATE UNIQUE INDEX usages_one_active_per_member ON usages (member_id) WHERE status = 'ACTIVE';
+-- 좌석별 활성 이용 1건. 다른 학생이 이미 '배정 완료'한 좌석은 거절한다(ADR 0034).
+CREATE UNIQUE INDEX usages_one_active_per_seat ON usages (seat_id) WHERE status = 'ACTIVE';
 CREATE INDEX usages_active_ends_at ON usages (ends_at) WHERE status = 'ACTIVE';
 
 -- 앱 안 알림(ADR 0009). reference_at은 예고가 가리키는 기준 시각이고,

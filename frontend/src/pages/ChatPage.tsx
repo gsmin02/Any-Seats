@@ -12,8 +12,8 @@ import { SEAT_ATTRIBUTES } from '@/lib/seat-attributes'
 import type { ChatReply, Seat } from '@/lib/types'
 
 const QUESTIONS = [
-  '창가에 콘센트 있는 빈자리 찾아 줘',
-  '지금 몇 시에 닫아?',
+  '창가에 콘센트 있는 자리 찾아줘, 연장 규정도',
+  '오늘 몇 시까지 해?',
   '좌석은 어떻게 연장해?',
   '내 좌석 이용 상태 알려줘',
 ]
@@ -65,7 +65,12 @@ function Conversation({ studentNo }: { studentNo: string }) {
         signal: AbortSignal.timeout(22_000),
       })
     } catch {
-      reply = { answer: UNKNOWN, citations: [], card: null }
+      reply = {
+        answer: `${UNKNOWN}. 서버에서 답을 받지 못했습니다. 배치도에서 직접 확인해 주세요.`,
+        fallback: 'tool_error',
+        citations: [],
+        card: null,
+      }
     }
     setTurns((previous) => [...previous.slice(0, -1), { question, reply }])
   }
@@ -79,12 +84,18 @@ function Conversation({ studentNo }: { studentNo: string }) {
           </Button>
         ))}
       </div>
+      {turns.length === 0 && (
+        <p className="rounded-2xl border border-dashed bg-card p-4 text-sm leading-relaxed text-muted-foreground">
+          빈자리 조건, 운영 시간, 좌석 규정, 내 이용을 물어보세요. 규정 답변에는 근거 문서 절을 붙이고,
+          근거가 없으면 확인되지 않는다고 답합니다. 좌석 배정은 학교 좌석 앱에서 직접 해 주세요.
+        </p>
+      )}
       <ol className="grid gap-4" aria-label="대화" aria-live="polite">
         {turns.map(({ question, reply }, index) => (
           <li key={index} className="grid gap-2">
             <p className="max-w-[90%] justify-self-end rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-sm text-primary-foreground">{question}</p>
             <div className="grid gap-3 rounded-2xl rounded-tl-sm border bg-card p-4">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{reply?.answer ?? '확인 중입니다…'}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{reply?.answer ?? '확인 중입니다… 로컬 모델이 답을 만들면 20초까지 걸릴 수 있습니다.'}</p>
               {reply?.answer.includes(UNKNOWN) && (
                 <Button asChild variant="outline" className="h-11 justify-self-start">
                   <Link to="/map"><LayoutGrid aria-hidden />배치도 바로가기</Link>

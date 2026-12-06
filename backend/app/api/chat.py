@@ -6,11 +6,12 @@ from collections import OrderedDict
 from datetime import datetime
 from typing import Annotated
 
+import httpx
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, StringConstraints
 
 from app.chat.agent import LibraryAgent
-from app.chat.answers import ChatReply, render_answer
+from app.chat.answers import ChatReply, fallback_reply, render_answer
 from app.deps import StudentNo, get_now
 
 router = APIRouter(tags=["챗봇"])
@@ -31,16 +32,19 @@ class ChatService:
 
     async def answer(self, message: str, student_no: str, now: datetime) -> ChatReply:
         if self.agent is None:
-            return ChatReply(server_now=now)
+            return fallback_reply(now, "tool_error")
         question = {"role": "user", "content": message}
         context = self.history.get(student_no, [])
         try:
             async with asyncio.timeout(CHAT_TIMEOUT):
                 selection, results = await self.agent.answer([*context, question], student_no, now)
                 reply = render_answer(selection, results, now)
+        except (TimeoutError, httpx.TimeoutException):
+            logger.warning("챗봇 응답 지연", exc_info=True)
+            return fallback_reply(now, "timeout")
         except Exception:
             logger.warning("챗봇 조회 실패", exc_info=True)
-            return ChatReply(server_now=now)
+            return fallback_reply(now, "tool_error")
 
         # 시연 데이터 초기화가 기록을 통째로 바꿔도 이 요청은 읽은 기록 하나에만 쓴다.
         history = self.history

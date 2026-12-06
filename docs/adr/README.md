@@ -37,3 +37,6 @@
 | [0030](0030-chat-tool-routing.md) | 명확한 챗봇 질문의 도구 선택과 근거 답변 | 채택됨 |
 | [0031](0031-admin-exam-period-api.md) | 관리자 시험기간 API 세부 | 채택됨 |
 | [0032](0032-demo-tools.md) | 시연 도구: 데이터 초기화와 화면 배치 | 채택됨 |
+| [0033](0033-fake-llm-mode.md) | 데모 질문 처리와 가짜 LLM 모드 | 채택됨 |
+| [0034](0034-exception-guidance.md) | 예외 상황의 사용자 안내 | 채택됨 |
+| [0035](0035-e2e-playwright.md) | E2E 실행 방식 | 채택됨 |

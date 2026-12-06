@@ -16,6 +16,7 @@ from app.domain.usage_rules import UsagePlan, plan_extension, plan_usage
 from app.errors import NotFound, RuleViolation
 from app.services.calendar import load_exam_periods
 from app.services.notifications import add_notification
+from app.services.seats import find_available, load_seats
 
 _USAGE_SELECT = """
     SELECT u.id, u.member_id, s.seat_no, u.status, u.started_at, u.ends_at,
@@ -92,13 +93,19 @@ def _started_body(seat_no: str, plan: UsagePlan) -> str:
 
 def start_usage(
     conn: psycopg.Connection, student_no: str, name: str, seat_no: str, now: datetime
-) -> Usage:
-    """'배정 완료' 기록. 회원별 활성 기록 1건은 부분 UNIQUE 인덱스가 마지막으로 막는다.
+) -> tuple[Usage, bool]:
+    """'배정 완료' 기록. 회원별·좌석별 활성 기록 1건은 부분 UNIQUE 인덱스가 마지막으로 막는다.
 
     회원 생성과 이름 변경은 기록과 같은 트랜잭션에 두어, 거절된 요청은 회원을 남기지 않는다.
+    첫 폐관 때문에 1회 이용 시간보다 짧아졌는지를 함께 돌려준다.
     """
-    settle_member(conn, student_no, now)
-    seat = conn.execute("SELECT id, enabled FROM seats WHERE seat_no = %s", (seat_no,)).fetchone()
+    with conn.transaction():
+        # 본인뿐 아니라 다른 학생의 기록도 종료 시각이 지났으면 먼저 끝내 좌석을 비운다.
+        end_due_usages(conn, now)
+    seat = conn.execute(
+        "SELECT id, enabled, is_window, has_outlet, has_partition FROM seats WHERE seat_no = %s",
+        (seat_no,),
+    ).fetchone()
     if seat is None:
         raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
     if not seat["enabled"]:
@@ -114,28 +121,23 @@ def start_usage(
         (student_no, name, now),
     ).fetchone()["id"]
     try:
-        usage_id = conn.execute(
-            """
-            INSERT INTO usages
-                (member_id, seat_id, started_at, ends_at, checkin_deadline, created_at, updated_at)
-            VALUES (%(member_id)s, %(seat_id)s, %(now)s, %(ends_at)s, %(deadline)s,
-                    %(now)s, %(now)s)
-            RETURNING id
-            """,
-            {
-                "member_id": member_id,
-                "seat_id": seat["id"],
-                "now": now,
-                "ends_at": plan.ends_at,
-                "deadline": plan.checkin_deadline,
-            },
-        ).fetchone()["id"]
+        with conn.transaction():
+            usage_id = _insert_usage(conn, member_id, seat["id"], plan, now)
     except errors.UniqueViolation as exc:
-        if exc.diag.constraint_name != "usages_one_active_per_member":
+        if exc.diag.constraint_name not in (
+            "usages_one_active_per_member",
+            "usages_one_active_per_seat",
+        ):
             raise
+        # 두 제약이 함께 걸릴 수 있다(같은 학생이 같은 좌석을 다시 기록). 본인 기록을 먼저 알린다.
+        if active := _active_usage_error(conn, member_id):
+            raise active from None
+        if exc.diag.constraint_name == "usages_one_active_per_seat":
+            raise _seat_taken_error(conn, seat_no, seat) from None
+        # 회원 제약에 걸렸지만 그 사이 기존 기록이 끝났다. 다시 누르면 기록된다.
         raise RuleViolation(
-            "ACTIVE_USAGE_EXISTS",
-            "이미 이용 중인 기록이 있습니다. 이전 좌석을 '반납 완료'한 뒤 다시 등록해 주세요.",
+            "USAGE_CHANGED",
+            "방금 끝난 이용 기록과 겹쳤습니다. '배정 완료'를 다시 눌러 주세요.",
         ) from None
     add_notification(
         conn,
@@ -147,7 +149,73 @@ def start_usage(
         event_key=f"usage:{usage_id}:started",
         now=now,
     )
-    return get_usage(conn, usage_id)
+    return get_usage(conn, usage_id), plan.shortened
+
+
+def _insert_usage(
+    conn: psycopg.Connection, member_id: int, seat_id: int, plan: UsagePlan, now: datetime
+) -> int:
+    return conn.execute(
+        """
+        INSERT INTO usages
+            (member_id, seat_id, started_at, ends_at, checkin_deadline, created_at, updated_at)
+        VALUES (%(member_id)s, %(seat_id)s, %(now)s, %(ends_at)s, %(deadline)s, %(now)s, %(now)s)
+        RETURNING id
+        """,
+        {
+            "member_id": member_id,
+            "seat_id": seat_id,
+            "now": now,
+            "ends_at": plan.ends_at,
+            "deadline": plan.checkin_deadline,
+        },
+    ).fetchone()["id"]
+
+
+def _active_usage_error(conn: psycopg.Connection, member_id: int) -> RuleViolation | None:
+    """기존 기록과 다시 등록할 수 있는 방법을 함께 알려 준다(발표 v4 17장). 없으면 None."""
+    current = conn.execute(
+        _USAGE_SELECT + "WHERE u.member_id = %s AND u.status = 'ACTIVE'", (member_id,)
+    ).fetchone()
+    if current is None:
+        return None
+    return RuleViolation(
+        "ACTIVE_USAGE_EXISTS",
+        f"이미 {current['seat_no']}석 이용 기록이 있습니다(종료 {hm(current['ends_at'])}). "
+        "학교 앱에서 반납한 뒤 '반납 완료'를 누르고 다시 등록해 주세요.",
+        usage={
+            "id": current["id"],
+            "seat_no": current["seat_no"],
+            "ends_at": current["ends_at"],
+        },
+    )
+
+
+def _seat_taken_error(conn: psycopg.Connection, seat_no: str, seat: dict) -> RuleViolation:
+    """다른 학생이 이미 '배정 완료'한 좌석. 같은 속성의 다른 빈자리를 함께 추천한다."""
+    # 현황(센서)에는 아직 빈자리로 보여도 다른 학생이 기록한 좌석은 추천하지 않는다.
+    recorded = {
+        row["seat_no"]
+        for row in conn.execute(
+            "SELECT s.seat_no FROM usages u JOIN seats s ON s.id = u.seat_id"
+            " WHERE u.status = 'ACTIVE'"
+        )
+    }
+    seats = [s for s in load_seats(conn) if s.seat_no not in recorded]
+    wanted = {
+        "window": seat["is_window"] or None,
+        "outlet": seat["has_outlet"] or None,
+        "partition": seat["has_partition"] or None,
+    }
+    others = [s for s in find_available(seats, **wanted) if s.seat_no != seat_no]
+    if not others:
+        others = [s for s in seats if s.available and s.seat_no != seat_no]
+    return RuleViolation(
+        "SEAT_ALREADY_ASSIGNED",
+        f"{seat_no}석은 다른 이용자가 이미 배정 완료를 기록했습니다. "
+        "학교 앱에서 배정된 좌석 번호를 확인하거나 다른 빈자리를 골라 주세요.",
+        alternatives=[s.seat_no for s in others[:3]],
+    )
 
 
 def _lock_own_usage(
@@ -213,6 +281,8 @@ def end_due_usages(conn: psycopg.Connection, now: datetime, *, member_id: int | 
         SELECT id, ends_at FROM usages
         WHERE status = 'ACTIVE' AND ends_at <= %(now)s
           AND (%(member_id)s::bigint IS NULL OR member_id = %(member_id)s)
+        ORDER BY id
+        FOR UPDATE
         """,
         {"now": now, "member_id": member_id},
     ).fetchall()

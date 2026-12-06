@@ -38,6 +38,11 @@ class UsageResponse(BaseModel):
     usage: UsageView
 
 
+class RegisteredUsageResponse(UsageResponse):
+    # 첫 폐관 때문에 1회 이용 시간보다 짧게 기록했는지(발표 v4 17장: 폐관 직전 등록 안내)
+    shortened: bool
+
+
 class MyUsageResponse(BaseModel):
     server_now: datetime
     usage: UsageView | None
@@ -48,11 +53,16 @@ def register_usage(
     body: UsageCreate,
     now: Annotated[datetime, Depends(get_now)],
     pool: Annotated[ConnectionPool, Depends(get_pool)],
-) -> UsageResponse:
-    """'배정 완료': 학교 앱에서 배정받은 좌석을 기록한다. 활성 기록이 있으면 409."""
+) -> RegisteredUsageResponse:
+    """'배정 완료': 학교 앱에서 배정받은 좌석을 기록한다.
+
+    내 활성 기록이 있거나 다른 학생이 이미 기록한 좌석이면 409.
+    """
     with pool.connection() as conn:
-        usage = start_usage(conn, body.student_no, body.name, body.seat_no, now)
-    return UsageResponse(server_now=now, usage=UsageView.model_validate(usage))
+        usage, shortened = start_usage(conn, body.student_no, body.name, body.seat_no, now)
+    return RegisteredUsageResponse(
+        server_now=now, usage=UsageView.model_validate(usage), shortened=shortened
+    )
 
 
 @router.post("/usages/{usage_id}/extend")

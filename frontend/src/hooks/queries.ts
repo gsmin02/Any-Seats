@@ -13,6 +13,7 @@ import type {
   NotificationReadResponse,
   NotificationsResponse,
   OpeningHoursResponse,
+  RegisteredUsageResponse,
   SeatConditions,
   SeatsResponse,
   UsageResponse,
@@ -97,7 +98,7 @@ export function useRegisterUsage() {
   const refresh = useRefreshAfterAction()
   return useMutation({
     mutationFn: (input: { studentNo: string; name: string; seatNo: string }) =>
-      api<UsageResponse>('/usages', {
+      api<RegisteredUsageResponse>('/usages', {
         method: 'POST',
         body: { student_no: input.studentNo, name: input.name, seat_no: input.seatNo },
       }),

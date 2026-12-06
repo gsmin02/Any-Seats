@@ -13,7 +13,8 @@ from langchain_ollama import ChatOllama
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from app.chat.intent import FOLLOW_UP, faq_citation, identify
+from app.chat.fake import FakeChatModel
+from app.chat.intent import FOLLOW_UP, RULES, faq_citation, identify
 from app.config import Settings
 
 PROMPT = (
@@ -36,6 +37,7 @@ async def connect_tools(settings: Settings) -> AsyncIterator[ClientSession]:
             "READONLY_DB_PASSWORD": "",
             "LIBRARY_DOCS": str(settings.library_docs),
             "OLLAMA_URL": settings.ollama_url,
+            "LLM_MODE": settings.llm_mode,
         },
     )
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
@@ -50,6 +52,8 @@ class LibraryAgent:
 
     @classmethod
     def from_settings(cls, session: ClientSession, settings: Settings) -> "LibraryAgent":
+        if settings.llm_mode == "fake":
+            return cls(session, FakeChatModel())
         model = ChatOllama(
             model=settings.ollama_model,
             base_url=settings.ollama_url,
@@ -72,17 +76,15 @@ class LibraryAgent:
             results[name] = response.structuredContent
             return response.structuredContent
 
-        question = messages[-1]["content"]
-        previous_question = messages[-3]["content"] if len(messages) >= 3 else ""
-        name, arguments = identify(question, previous_question)
-        if name == "search_library_docs":
-            matches = await call(name, **arguments)
+        async def cite(question: str, query: str) -> str:
+            """규정을 검색해 질문의 답이 든 절 인용 하나를 고른다. 근거가 없으면 빈 문자열."""
+            matches = await call("search_library_docs", query=query)
             passages = matches["passages"]
             if not passages:
-                return "", results
+                return ""
             citation = faq_citation(question)
             if citation and any(passage["citation"] == citation for passage in passages):
-                return citation, results
+                return citation
             passages = passages[:3]
             options = "\n".join(
                 f"{index}: {passage['text']}" for index, passage in enumerate(passages, 1)
@@ -104,11 +106,25 @@ class LibraryAgent:
                 ]
             )
             indexes = {str(index): p["citation"] for index, p in enumerate(passages, 1)}
-            return indexes.get(choice.text.strip().rstrip("."), ""), results
+            return indexes.get(choice.text.strip().rstrip("."), "")
+
+        question = messages[-1]["content"]
+        previous_question = messages[-3]["content"] if len(messages) >= 3 else ""
+        name, arguments = identify(question, previous_question)
+        if name == "search_library_docs":
+            return await cite(question, arguments["query"]), results
         if name is not None:
             if name == "get_my_usage_status":
                 arguments["student_no"] = student_no
             await call(name, now=now.isoformat(), **arguments)
+            # "창가 자리 찾아줘, 연장 규정도"처럼 빈자리와 규정을 함께 물으면 규정도 인용한다.
+            # 규정 검색이 실패해도 이미 찾은 빈자리 카드는 보여 준다.
+            if name == "find_available_seats" and RULES.search(question):
+                try:
+                    return await cite(question, question), results
+                except Exception:
+                    results.pop("search_library_docs", None)
+                    return "", results
             return "", results
 
         if not FOLLOW_UP.search(question):
