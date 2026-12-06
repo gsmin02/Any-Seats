@@ -128,7 +128,8 @@
 | 상태 | code | 경우 |
 | --- | --- | --- |
 | 409 | `ACTIVE_USAGE_EXISTS` | 이미 활성 기록이 있음(동시 요청도 1건만 성공). `usage`에 기존 기록의 `id`, `seat_no`, `ends_at` |
-| 409 | `SEAT_ALREADY_ASSIGNED` | 다른 학생이 이미 '배정 완료'한 좌석. `alternatives`에 같은 조건의 다른 빈자리 최대 3개 |
+| 409 | `SEAT_ALREADY_ASSIGNED` | 다른 학생이 이미 '배정 완료'한 좌석. `alternatives`에 같은 조건의 다른 빈자리 최대 3개(다른 학생이 기록한 좌석 제외) |
+| 409 | `USAGE_CHANGED` | 본인의 이전 기록이 등록 도중 끝남. 다시 누르면 기록됨 |
 | 409 | `LIBRARY_CLOSED` | 운영 시간이 아님(`next_opens_at` 포함) |
 | 409 | `SEAT_DISABLED` | 사용 중지 좌석 |
 | 404 | `SEAT_NOT_FOUND` | 없는 좌석 |

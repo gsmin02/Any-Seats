@@ -75,6 +75,25 @@ def test_seat_and_rule_question_returns_card_and_citation(api):
     assert seat_call.args[1]["window"] is True and seat_call.args[1]["outlet"] is True
 
 
+def test_seat_card_survives_rule_search_failure(api):
+    session = AsyncMock()
+
+    async def call_tool(name, arguments):
+        if name == "find_available_seats":
+            return CallToolResult(content=[], structuredContent=SEATS)
+        return CallToolResult(content=[], structuredContent=None, isError=True)
+
+    session.call_tool.side_effect = call_tool
+    model = FakeToolModel(responses=[AIMessage(content="0")])
+    api.client.app.state.chat = ChatService(LibraryAgent(session, model))
+    question = {"message": "창가에 콘센트 있는 자리 찾아줘, 연장 규정도"}
+    reply = api.client.post("/chat", headers=STUDENT, json=question).json()
+
+    assert reply["fallback"] is None
+    assert reply["tools_used"] == ["find_available_seats"]
+    assert reply["card"]["seats"] == [SEAT]
+
+
 def hours(**fields) -> OpeningHoursResponse:
     return OpeningHoursResponse.model_validate(
         {
@@ -101,6 +120,15 @@ def test_hours_answer_during_exam_period():
     assert answer == (
         "지금 열려 있습니다. 폐관은 12월 06일 22:00입니다. "
         "등록된 시험기간이라 자정을 넘어 연속 개방합니다."
+    )
+
+
+def test_hours_answer_on_last_exam_day_does_not_promise_overnight():
+    period = {"starts_at": "2026-11-28T07:00:00+09:00", "ends_at": "2026-12-02T22:00:00+09:00"}
+    answer = hours_answer(hours(mode="exam", closes_at=period["ends_at"], exam_periods=[period]))
+    assert answer == (
+        "지금 열려 있습니다. 폐관은 12월 02일 22:00입니다. "
+        "등록된 시험기간의 마지막 날이라 오늘은 이 시각에 닫습니다."
     )
 
 

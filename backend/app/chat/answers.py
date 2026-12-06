@@ -54,7 +54,10 @@ def hours_answer(hours: OpeningHoursResponse) -> str:
         return UNKNOWN
     regular = f"{hours.regular_hours.open}~{hours.regular_hours.close}"
     if hours.mode == "exam":
-        return f"{state} 등록된 시험기간이라 자정을 넘어 연속 개방합니다."
+        today = hours.server_now.astimezone(SEOUL).date()
+        if hours.closes_at and hours.closes_at.astimezone(SEOUL).date() > today:
+            return f"{state} 등록된 시험기간이라 자정을 넘어 연속 개방합니다."
+        return f"{state} 등록된 시험기간의 마지막 날이라 오늘은 이 시각에 닫습니다."
     if hours.exam_periods:
         upcoming = local_time(hours.exam_periods[0].starts_at)
         return f"{state} 평소 운영 시간({regular}) 기준이며, 다음 시험기간은 {upcoming}부터입니다."

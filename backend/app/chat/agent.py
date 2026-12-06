@@ -118,8 +118,13 @@ class LibraryAgent:
                 arguments["student_no"] = student_no
             await call(name, now=now.isoformat(), **arguments)
             # "창가 자리 찾아줘, 연장 규정도"처럼 빈자리와 규정을 함께 물으면 규정도 인용한다.
+            # 규정 검색이 실패해도 이미 찾은 빈자리 카드는 보여 준다.
             if name == "find_available_seats" and RULES.search(question):
-                return await cite(question, question), results
+                try:
+                    return await cite(question, question), results
+                except Exception:
+                    results.pop("search_library_docs", None)
+                    return "", results
             return "", results
 
         if not FOLLOW_UP.search(question):

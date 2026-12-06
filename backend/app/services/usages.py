@@ -132,7 +132,13 @@ def start_usage(
         # 두 제약이 함께 걸릴 수 있다(같은 학생이 같은 좌석을 다시 기록). 본인 기록을 먼저 알린다.
         if active := _active_usage_error(conn, member_id):
             raise active from None
-        raise _seat_taken_error(conn, seat_no, seat) from None
+        if exc.diag.constraint_name == "usages_one_active_per_seat":
+            raise _seat_taken_error(conn, seat_no, seat) from None
+        # 회원 제약에 걸렸지만 그 사이 기존 기록이 끝났다. 다시 누르면 기록된다.
+        raise RuleViolation(
+            "USAGE_CHANGED",
+            "방금 끝난 이용 기록과 겹쳤습니다. '배정 완료'를 다시 눌러 주세요.",
+        ) from None
     add_notification(
         conn,
         member_id=member_id,
@@ -187,7 +193,15 @@ def _active_usage_error(conn: psycopg.Connection, member_id: int) -> RuleViolati
 
 def _seat_taken_error(conn: psycopg.Connection, seat_no: str, seat: dict) -> RuleViolation:
     """다른 학생이 이미 '배정 완료'한 좌석. 같은 속성의 다른 빈자리를 함께 추천한다."""
-    seats = load_seats(conn)
+    # 현황(센서)에는 아직 빈자리로 보여도 다른 학생이 기록한 좌석은 추천하지 않는다.
+    recorded = {
+        row["seat_no"]
+        for row in conn.execute(
+            "SELECT s.seat_no FROM usages u JOIN seats s ON s.id = u.seat_id"
+            " WHERE u.status = 'ACTIVE'"
+        )
+    }
+    seats = [s for s in load_seats(conn) if s.seat_no not in recorded]
     wanted = {
         "window": seat["is_window"] or None,
         "outlet": seat["has_outlet"] or None,
@@ -267,6 +281,8 @@ def end_due_usages(conn: psycopg.Connection, now: datetime, *, member_id: int | 
         SELECT id, ends_at FROM usages
         WHERE status = 'ACTIVE' AND ends_at <= %(now)s
           AND (%(member_id)s::bigint IS NULL OR member_id = %(member_id)s)
+        ORDER BY id
+        FOR UPDATE
         """,
         {"now": now, "member_id": member_id},
     ).fetchall()

@@ -30,7 +30,7 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
   const [showSchoolApp, setShowSchoolApp] = useState(false)
   const map = useSeats()
   const latest = map.data?.seats.find((candidate) => candidate.seat_no === seat.seat_no)
-  const takenNow = latest !== undefined && latest.status !== 'available'
+  const takenNow = latest?.status === 'occupied'
   const alternatives = useAvailableSeats(conditionsOf(seat)).data?.seats.filter(
     (candidate) => candidate.seat_no !== seat.seat_no,
   )
@@ -141,7 +141,8 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
 
 /** 다른 빈자리 추천 버튼. 누르면 시트의 좌석을 바꾼다. */
 function SeatChoices({ seats, all, onPick }: { seats?: string[]; all?: Seat[]; onPick: (seat: Seat) => void }) {
-  const choices = (seats ?? [])
+  if (seats === undefined) return <p role="status">같은 조건의 다른 빈자리를 찾는 중입니다.</p>
+  const choices = seats
     .map((seatNo) => all?.find((candidate) => candidate.seat_no === seatNo))
     .filter((candidate): candidate is Seat => candidate !== undefined)
   if (choices.length === 0) return <p>같은 조건의 다른 빈자리를 찾지 못했습니다. 배치도에서 골라 주세요.</p>

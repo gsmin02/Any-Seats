@@ -226,6 +226,15 @@ def test_seat_recorded_by_another_student_is_rejected_with_alternatives(api, db)
     assert db.execute("SELECT count(*) AS n FROM members").fetchone()["n"] == 1
 
 
+def test_alternatives_skip_seats_other_students_recorded(api, db):
+    set_seat_status(db, {"A-07", "C-01", "B-01"}, kst(2026, 12, 2, 14, 0))
+    assert register(api).status_code == 201
+    # 센서에는 아직 빈자리지만 다른 학생이 이미 기록한 좌석
+    assert register(api, student_no="2026000003", seat_no="A-07").status_code == 201
+    body = register(api, student_no="2026000002").json()
+    assert body["alternatives"] == ["C-01"]
+
+
 def test_seat_whose_previous_usage_expired_can_be_recorded_again(api):
     register(api)
     api.time.set(kst(2026, 12, 2, 18, 1))  # 정리 작업 전이라도 만료된 기록은 먼저 끝낸다.
