@@ -21,5 +21,9 @@ class NotFound(ApiError):
     status_code = 404
 
 
+class Unauthorized(ApiError):
+    status_code = 401
+
+
 class Forbidden(ApiError):
     status_code = 403

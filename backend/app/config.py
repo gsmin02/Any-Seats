@@ -17,6 +17,7 @@ class Settings:
     demo_mode: bool = False
     background_jobs: bool = True
     reader_database_url: str | None = None
+    admin_token: str | None = None
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:3b"
     library_docs: Path = Path(__file__).resolve().parents[2] / "docs" / "library"
@@ -32,6 +33,7 @@ class Settings:
             demo_mode=_flag(os.environ.get("DEMO_MODE", "false")),
             background_jobs=_flag(os.environ.get("BACKGROUND_JOBS", "true")),
             reader_database_url=reader_url,
+            admin_token=os.environ.get("ADMIN_TOKEN") or None,
             ollama_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
             ollama_model=os.environ.get("OLLAMA_MODEL", "qwen2.5:3b"),
             library_docs=Path(os.environ.get("LIBRARY_DOCS", cls.library_docs)),
