@@ -27,4 +27,5 @@ E2E는 3분 데모 흐름 전체를 휴대폰 화면 크기에서 확인해야 �
 
 - 로컬에서는 시연 스택을 띄운 채 `E2E_BASE_URL=http://127.0.0.1:8080 npm run e2e`로 같은 검증을 돌립니다. 실제 Ollama 스택에서도 그대로 돕니다.
 - E2E는 시연 데이터를 지우므로 발표 직전 스택에서 돌리면 안 됩니다.
+- `E2E_SCREENSHOTS`에 폴더를 주면 단계별 화면과 영상을 남깁니다. 실제 Ollama 데모 완주 기록([docs/screenshots/step-3](../screenshots/step-3/))을 이 방법으로 만들었습니다.
 - 실제 모델의 답변 품질은 E2E가 아니라 `scripts/evaluate_chat.py` 평가로 확인합니다.
