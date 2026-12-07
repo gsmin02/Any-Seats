@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/queries'
+import { NOTIFICATION_POLL_MS, useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/queries'
 import { useServerNow } from '@/hooks/use-server-now'
 import { errorMessage } from '@/lib/api'
 import { useStudent } from '@/lib/student'
@@ -19,7 +19,7 @@ function NotificationInbox({ studentNo }: { studentNo?: string }) {
   const query = useNotifications(studentNo)
   const markRead = useMarkRead(studentNo)
   const markAllRead = useMarkAllRead(studentNo)
-  const now = useServerNow(15_000)
+  const now = useServerNow(NOTIFICATION_POLL_MS)
   const [open, setOpen] = useState(false)
   const unread = query.data?.unread_count ?? 0
   const notifications = query.data?.notifications

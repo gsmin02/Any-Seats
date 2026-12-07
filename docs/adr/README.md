@@ -12,8 +12,8 @@
 | [0005](0005-seat-status-adapter.md) | 좌석 현황 읽기 어댑터와 모의 구현 | 채택됨 |
 | [0006](0006-usage-lifecycle.md) | 이용 기록 상태와 회원별 활성 기록 1건 | 채택됨 |
 | [0007](0007-common-clock.md) | 서버 공통 시계 | 채택됨 |
-| [0008](0008-cleanup-tick.md) | 정리 작업(tick) | 채택됨 |
-| [0009](0009-in-app-notifications.md) | 앱 안 알림 전달과 효력 판정 | 채택됨 |
+| [0008](0008-cleanup-tick.md) | 정리 작업(tick) | 채택됨(주기 개정: 0036) |
+| [0009](0009-in-app-notifications.md) | 앱 안 알림 전달과 효력 판정 | 채택됨(주기 개정: 0036) |
 | [0010](0010-local-llm.md) | 로컬 LLM만 사용 | 채택됨 |
 | [0011](0011-chatbot-agent-tools.md) | 챗봇 구조: 읽기 전용 도구와 서버 생성 추천 카드 | 채택됨 |
 | [0012](0012-rag-documents.md) | 규정 문서 RAG와 절 번호 인용 | 채택됨 |
@@ -31,7 +31,7 @@
 | [0024](0024-extension-decision-order.md) | '연장 완료' 인정 조건과 거절 사유의 순서 | 채택됨 |
 | [0025](0025-reminder-timing-and-effect.md) | 시간형 알림의 발송 조건과 효력 판정 | 채택됨 |
 | [0026](0026-demo-clock-api.md) | 시연 시계 API 세부 | 채택됨 |
-| [0027](0027-frontend-tooling.md) | 프런트엔드 개발 도구 | 채택됨 |
+| [0027](0027-frontend-tooling.md) | 프런트엔드 개발 도구 | 채택됨(알림 폴링 개정: 0036) |
 | [0028](0028-compose-startup.md) | Compose 기동과 API 프록시 | 채택됨 |
 | [0029](0029-hybrid-retrieval.md) | 규정 검색의 순위 결합과 색인 수명 | 채택됨 |
 | [0030](0030-chat-tool-routing.md) | 명확한 챗봇 질문의 도구 선택과 근거 답변 | 채택됨 |
@@ -40,3 +40,4 @@
 | [0033](0033-fake-llm-mode.md) | 데모 질문 처리와 가짜 LLM 모드 | 채택됨 |
 | [0034](0034-exception-guidance.md) | 예외 상황의 사용자 안내 | 채택됨 |
 | [0035](0035-e2e-playwright.md) | E2E 실행 방식 | 채택됨 |
+| [0036](0036-notification-latency-intervals.md) | 시간형 알림 30초 안 표시를 위한 주기 단축 | 채택됨 |

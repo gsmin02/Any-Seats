@@ -1,4 +1,4 @@
-"""알림 API: 내 알림 목록과 읽음 처리. 앱은 15초마다 목록을 읽어 배지를 갱신한다(ADR 0009)."""
+"""알림 API: 내 알림 목록과 읽음 처리. 앱은 10초마다 목록을 읽어 배지를 갱신한다(ADR 0009·0036)."""
 
 from datetime import datetime
 from typing import Annotated, Literal

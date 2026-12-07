@@ -156,7 +156,7 @@
 
 ## 알림
 
-앱은 15초마다 GET /me/notifications를 읽고, 버튼을 누른 직후에도 다시 읽습니다([ADR 0009](adr/0009-in-app-notifications.md)). 알림 하나는 아래 모양입니다.
+앱은 10초마다 GET /me/notifications를 읽고, 버튼을 누른 직후에도 다시 읽습니다([ADR 0009](adr/0009-in-app-notifications.md), [ADR 0036](adr/0036-notification-latency-intervals.md)). 서버의 정리 작업도 10초마다 돌므로 시간형 알림은 예정 시각부터 최대 20초 안에 보입니다(기기 부하 제외). 알림 하나는 아래 모양입니다.
 
 ```json
 {

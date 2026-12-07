@@ -1,6 +1,6 @@
 # 0027. 프런트엔드 개발 도구
 
-- 상태: 채택됨
+- 상태: 채택됨. 알림 폴링 주기는 [0036](0036-notification-latency-intervals.md)에서 15초 → 10초로 개정
 - 날짜: 2026-12-04
 - 출처: STEP 1 작업자 결정. [0013](0013-frontend-stack-design.md)의 스택(React + Vite + TypeScript + Tailwind CSS + shadcn/ui)을 구현하면서 정한 세부입니다.
 
@@ -37,3 +37,4 @@
 - 빌드 결과에 글꼴 서브셋 파일 92개가 들어갑니다. 브라우저는 화면에 쓰인 글자가 든 파일만 받습니다.
 - 기기 시계가 틀려도 타이머는 서버 시각을 따릅니다. 시연 시계를 옮기면 다음 응답(최대 15초 뒤)부터 타이머가 따라갑니다.
 - typescript-eslint가 TypeScript 7을 지원하면 lint 도구를 다시 검토합니다.
+- 개정(2026-12-07): 알림 폴링 주기를 10초로 줄였습니다. 내 이용은 15초 그대로입니다([0036](0036-notification-latency-intervals.md)).

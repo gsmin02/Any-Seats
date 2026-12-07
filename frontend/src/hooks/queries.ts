@@ -1,4 +1,5 @@
-// 서버 상태 조회와 버튼 동작. 알림·내 이용은 15초마다, 버튼을 누른 직후에도 다시 읽는다(ADR 0009).
+// 서버 상태 조회와 버튼 동작. 알림은 10초(ADR 0036), 내 이용은 15초마다 읽고,
+// 버튼을 누른 직후에도 다시 읽는다(ADR 0009).
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -19,7 +20,8 @@ import type {
   UsageResponse,
 } from '@/lib/types'
 
-export const NOTIFICATION_POLL_MS = 15_000
+// 정리 작업 10초와 합쳐 시간형 알림을 30초 안에 보여 준다(ADR 0036).
+export const NOTIFICATION_POLL_MS = 10_000
 const USAGE_POLL_MS = 15_000
 const SEAT_POLL_MS = 30_000
 const HOURS_POLL_MS = 60_000
