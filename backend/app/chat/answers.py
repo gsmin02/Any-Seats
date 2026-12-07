@@ -11,7 +11,7 @@ from app.api.seats import AvailableSeatsResponse, SeatView
 from app.clock import SEOUL, hm
 
 UNKNOWN = "확인되지 않습니다"
-ASSIGNMENT_GUIDANCE = "학교 좌석 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요."
+ASSIGNMENT_GUIDANCE = "학교 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요."
 CITATION = re.compile(r"\[문서 [123] §\d+\]")
 
 
@@ -24,8 +24,8 @@ class RecommendationCard(BaseModel):
 # 확인 불가 사유별 안내(발표 v4 17장). 추측하지 않고 다음 행동을 알려 준다.
 FALLBACKS = {
     "no_evidence": UNKNOWN,
-    "tool_error": f"{UNKNOWN}. 조회 도구가 응답하지 않았습니다. 배치도에서 직접 확인해 주세요.",
-    "timeout": f"{UNKNOWN}. 답변이 20초 안에 끝나지 않았습니다. 배치도에서 직접 확인해 주세요.",
+    "tool_error": f"{UNKNOWN}. 지금은 조회할 수 없습니다. 배치도에서 확인해 주세요.",
+    "timeout": f"{UNKNOWN}. 답변이 늦어지고 있습니다. 배치도에서 확인해 주세요.",
 }
 Fallback = Literal["no_evidence", "tool_error", "timeout"]
 

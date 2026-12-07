@@ -18,7 +18,7 @@ describe('챗봇 화면', () => {
     expect(screen.getByText('좌석 배정은 학교 앱에서 진행합니다.')).toBeInTheDocument()
     const chips = within(screen.getByRole('group', { name: '추천 질문' })).getAllByRole('button')
     expect(chips.map((chip) => chip.textContent)).toEqual([
-      '창가·콘센트 빈자리와 연장 규정',
+      '창가·콘센트 빈자리, 연장 규정',
       '오늘 운영시간',
       '좌석 연장 방법',
       '내 이용 현황',

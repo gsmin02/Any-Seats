@@ -47,7 +47,7 @@ def test_regular_1930_is_shortened_to_22(api):
     usage = response.json()["usage"]
     assert usage["ends_at"] == "2026-12-02T22:00:00+09:00"
     notice = api.client.get("/me/notifications", headers=HEADERS).json()["notifications"][0]
-    assert "폐관 시각에 맞춰 이용 시간이 짧아졌습니다" in notice["body"]
+    assert "폐관 시각에 맞춰 단축" in notice["body"]
 
 
 def test_exam_2100_runs_past_midnight_to_0100(api, exam):

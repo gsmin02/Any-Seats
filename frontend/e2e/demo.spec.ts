@@ -56,7 +56,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
 
   // 0:00~1:00 챗봇 추천 + [문서 2] 인용 → '배정 완료' → 토스트·배지·타이머
   await tab(page, '챗봇')
-  await page.getByRole('button', { name: '창가·콘센트 빈자리와 연장 규정' }).click()
+  await page.getByRole('button', { name: '창가·콘센트 빈자리, 연장 규정' }).click()
   const conversation = page.getByRole('list', { name: '대화' })
   await expect(conversation.getByText(/\[문서 2 §3\]/)).toBeVisible()
   const cards = conversation.getByRole('list', { name: '추천 좌석' })

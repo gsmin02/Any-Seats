@@ -10,7 +10,10 @@ from app.api.chat import ChatService
 from app.api.opening_hours import OpeningHoursResponse
 from app.chat.agent import LibraryAgent
 from app.chat.answers import hours_answer
+from app.chat.fake import fake_embeddings
 from app.chat.intent import faq_citation, identify
+from app.chat.library import LibraryIndex
+from app.config import Settings
 from tests.test_chat_api import NOW, SEAT, STUDENT, FakeToolModel
 
 SEATS = {
@@ -148,7 +151,7 @@ def test_tool_failure_and_timeout_explain_why_unknown(api, monkeypatch):
     api.client.app.state.chat = ChatService(LibraryAgent(session, model))
     failed = api.client.post("/chat", headers=STUDENT, json={"message": "빈자리 찾아줘"}).json()
     assert failed["fallback"] == "tool_error"
-    assert failed["answer"].startswith("확인되지 않습니다. 조회 도구가 응답하지 않았습니다.")
+    assert failed["answer"].startswith("확인되지 않습니다. 지금은 조회할 수 없습니다.")
 
     async def slow(name, arguments):
         raise TimeoutError
@@ -156,7 +159,7 @@ def test_tool_failure_and_timeout_explain_why_unknown(api, monkeypatch):
     session.call_tool.side_effect = slow
     late = api.client.post("/chat", headers=STUDENT, json={"message": "빈자리 찾아줘"}).json()
     assert late["fallback"] == "timeout"
-    assert "20초" in late["answer"]
+    assert "늦어지고" in late["answer"]
 
 
 def test_no_evidence_keeps_plain_unknown(api):
@@ -167,3 +170,33 @@ def test_no_evidence_keeps_plain_unknown(api):
     )
     reply = api.client.post("/chat", headers=STUDENT, json={"message": "좌석 반납 방법?"}).json()
     assert (reply["answer"], reply["fallback"]) == ("확인되지 않습니다", "no_evidence")
+
+
+# 챗봇 화면의 추천 질문 칩(ADR 0038). 짧은 문구도 데모 질문과 같은 도구·근거 절로 이어져야 한다.
+CHIP_QUESTIONS = [
+    ("창가·콘센트 빈자리, 연장 규정", "find_available_seats", "[문서 2 §3]"),
+    ("오늘 운영시간", "get_operating_hours", None),
+    ("좌석 연장 방법", "search_library_docs", "[문서 2 §3]"),
+    ("내 이용 현황", "get_my_usage_status", None),
+]
+
+
+@pytest.mark.parametrize(("question", "tool", "citation"), CHIP_QUESTIONS)
+def test_chat_chips_keep_demo_routing(question, tool, citation):
+    assert identify(question, "")[0] == tool
+    assert faq_citation(question) == citation
+
+
+def test_seat_chip_asks_window_and_outlet():
+    assert identify("창가·콘센트 빈자리, 연장 규정", "")[1] == {
+        "window": True,
+        "outlet": True,
+        "partition": None,
+    }
+
+
+@pytest.mark.parametrize("question", ["창가·콘센트 빈자리, 연장 규정", "좌석 연장 방법"])
+def test_rule_chips_find_extension_section_without_embeddings(question):
+    """가짜 임베딩(BM25만)으로도 연장 절이 검색 후보에 들어야 가짜 LLM E2E가 인용을 보인다."""
+    index = LibraryIndex(Settings.library_docs, fake_embeddings())
+    assert "[문서 2 §3]" in [passage.citation for passage in index.search(question)]

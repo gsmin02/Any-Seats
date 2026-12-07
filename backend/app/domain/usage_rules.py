@@ -61,14 +61,14 @@ def plan_extension(
     if closing is None or ends_at >= closing:
         raise RuleViolation(
             "NO_EXTRA_TIME",
-            "이미 폐관 시각까지 이용하므로 연장해도 늘어나는 시간이 없습니다.",
+            "폐관 시각까지 이용 중이라 연장해도 늘어나는 시간이 없습니다.",
             closes_at=closing,
         )
     new_end = ends_at + policy.extension_length
     if new_end > closing:
         raise RuleViolation(
             "EXCEEDS_CLOSING",
-            f"연장하면 폐관 시각 {hm(closing)}을 넘어서 연장할 수 없습니다.",
+            f"연장하면 폐관 시각 {hm(closing)}을 넘습니다.",
             closes_at=closing,
         )
     available_from = ends_at - policy.extension_window

@@ -13,7 +13,7 @@ import type { ChatReply, Seat } from '@/lib/types'
 
 // 추천 질문은 서버의 질문 분류(backend/app/chat/intent.py)와 3분 데모 흐름에 맞춘다.
 const QUESTIONS = [
-  '창가·콘센트 빈자리와 연장 규정',
+  '창가·콘센트 빈자리, 연장 규정',
   '오늘 운영시간',
   '좌석 연장 방법',
   '내 이용 현황',
