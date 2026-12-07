@@ -115,6 +115,7 @@ LLM_MODE=fake docker compose up --build --wait web
 | [docs/README.md](docs/README.md) | STEP 1~3 기능 목록(체크박스)과 범위 |
 | [docs/demo.md](docs/demo.md) | 3분 데모 순서와 대본 |
 | [docs/adr/](docs/adr/) | 설계 결정 기록(ADR) |
+| [docs/library/](docs/library/) | 챗봇이 인용하는 규정 문서 3종([문서 1]은 인덕대 공식 페이지 사실, [문서 2]·[문서 3]은 시연 기준안) |
 | [docs/open-questions.md](docs/open-questions.md) | 실제 확인이 필요한 사항과 지금 쓰는 가정값 |
 | [docs/api.md](docs/api.md) | API 요청·응답 세부 |
 | [docs/evaluation.md](docs/evaluation.md) | 품질 목표와 측정 결과 |
