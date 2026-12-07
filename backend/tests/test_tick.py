@@ -127,3 +127,18 @@ def test_app_runs_the_tick_in_the_background(api, db, database_url):
                 break
             time.sleep(0.05)
     assert status == "ENDED"
+
+
+def test_app_schedules_the_tick_every_ten_seconds(monkeypatch, database_url):
+    # 화면 폴링 10초와 합쳐 시간형 알림을 30초 안에 보여 주기 위한 주기다(ADR 0036).
+    scheduled = {}
+
+    async def record(interval_seconds, job, name, stop):
+        scheduled[name] = interval_seconds
+
+    monkeypatch.setattr("app.main.run_periodically", record)
+    settings = Settings(database_url=database_url, demo_mode=False, background_jobs=True)
+    clock = Clock(demo_mode=False, source=FakeTime(kst(2026, 12, 2, 14, 0)))
+    with TestClient(create_app(settings, clock)):
+        pass
+    assert scheduled["정리 작업"] == 10

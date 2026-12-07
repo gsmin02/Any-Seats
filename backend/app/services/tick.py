@@ -1,4 +1,4 @@
-"""정리 작업(tick, ADR 0008). 15초마다, 그리고 시연 시계를 바꾼 직후 한 번 실행한다.
+"""정리 작업(tick, ADR 0008·0036). 10초마다, 그리고 시연 시계를 바꾼 직후 한 번 실행한다.
 
 여러 번 실행해도 결과가 같다. 종료는 아직 활성인 기록에만 적용하고,
 알림은 event_key로 한 번만 남는다.
@@ -13,7 +13,8 @@ from psycopg_pool import ConnectionPool
 from app.services.reminders import send_checkin_reminders, send_end_reminders
 from app.services.usages import end_due_usages
 
-TICK_INTERVAL_SECONDS = 15
+# 화면 알림 폴링(10초)과 합쳐 시간형 알림을 30초 안에 보여 준다(ADR 0036).
+TICK_INTERVAL_SECONDS = 10
 
 # 주기 실행과 시연 시계의 tick이 겹치면 같은 행을 다른 순서로 잠가 교착될 수 있다.
 # 그래서 한 프로세스 안에서는 한 번에 하나만 돈다.
