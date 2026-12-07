@@ -48,7 +48,7 @@ def test_refresh_stores_status_of_all_seats_with_observed_time(db, database_url)
         "SELECT count(*) AS n, min(observed_at) AS a, max(observed_at) AS b FROM seat_status"
     )
     stats = row.fetchone()
-    assert (stats["n"], stats["a"], stats["b"]) == (80, T, T)
+    assert (stats["n"], stats["a"], stats["b"]) == (122, T, T)
 
 
 class StaticProvider:
@@ -127,10 +127,10 @@ def test_app_refreshes_seat_status_on_startup(db, database_url):
     with TestClient(create_app(settings, clock)):
         for _ in range(50):
             count = db.execute("SELECT count(*) AS n FROM seat_status").fetchone()["n"]
-            if count == 80:
+            if count == 122:
                 break
             time.sleep(0.05)
-    assert count == 80
+    assert count == 122
 
 
 def test_periodic_job_keeps_running_after_a_failure():

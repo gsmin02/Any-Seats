@@ -4,6 +4,8 @@
 
 말로 찾고 바로 앉는 도서관 좌석 안내 서비스입니다. 인덕대 도서관 1층 일반열람실 이용자를 초기 대상으로, 모바일 웹에서 빈자리를 찾고 이용 시간을 챙기도록 돕습니다.
 
+좌석은 1층 아이리스 플랫폼 러닝랩의 공식 좌석 수인 122석입니다([문서 1](docs/library/1-facilities.md)). 좌석 현황과 A~C존 구분, 창가·콘센트·칸막이 속성은 현장 실사 전의 시연용 가상 배치입니다.
+
 자리있니는 안내형 서비스입니다.
 
 - 자리있니가 맡는 일: 빈자리 찾기·추천, 운영 시간과 규정 답변(근거 인용), 앱 안 알림
@@ -115,6 +117,7 @@ LLM_MODE=fake docker compose up --build --wait web
 | [docs/README.md](docs/README.md) | STEP 1~3 기능 목록(체크박스)과 범위 |
 | [docs/demo.md](docs/demo.md) | 3분 데모 순서와 대본 |
 | [docs/adr/](docs/adr/) | 설계 결정 기록(ADR) |
+| [docs/library/](docs/library/) | 챗봇이 인용하는 규정 문서 3종([문서 1]은 인덕대 공식 페이지 사실, [문서 2]·[문서 3]은 시연 기준안) |
 | [docs/open-questions.md](docs/open-questions.md) | 실제 확인이 필요한 사항과 지금 쓰는 가정값 |
 | [docs/api.md](docs/api.md) | API 요청·응답 세부 |
 | [docs/evaluation.md](docs/evaluation.md) | 품질 목표와 측정 결과 |

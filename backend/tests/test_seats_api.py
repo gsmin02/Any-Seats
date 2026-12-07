@@ -19,7 +19,7 @@ def test_seats_lists_all_seats_with_attributes_and_status(api, db):
     set_seat_status(db, {"A-01", "A-02", "B-01"}, OBSERVED)
     api.time.set(kst(2026, 12, 2, 14, 0, 10))
     body = get_seats(api)
-    assert len(body["seats"]) == 80
+    assert len(body["seats"]) == 122
     assert seat(body, "A-01") == {
         "seat_no": "A-01",
         "zone": "A",
@@ -36,7 +36,7 @@ def test_seats_lists_all_seats_with_attributes_and_status(api, db):
 def test_seats_summary_counts_available_seats_by_attribute(api, db):
     set_seat_status(db, {"A-01", "A-02", "B-01"}, OBSERVED)
     assert get_seats(api)["summary"] == {
-        "total": 80,
+        "total": 122,
         "available": 3,
         "available_window": 2,
         "available_outlet": 2,

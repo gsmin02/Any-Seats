@@ -56,7 +56,7 @@ def test_reader_can_select_views(reader, view):
 
 
 def test_reader_sees_all_seats_through_view(reader):
-    assert reader.execute("SELECT count(*) FROM v_seat_availability").fetchone()[0] == 80
+    assert reader.execute("SELECT count(*) FROM v_seat_availability").fetchone()[0] == 122
 
 
 @pytest.mark.parametrize("table", ["members", "usages", "notifications", "seats"])

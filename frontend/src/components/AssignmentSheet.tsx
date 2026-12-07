@@ -127,8 +127,8 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
             학교 앱 열기
           </Button>
           <p id="school-app-guidance" hidden={!showSchoolApp} className="text-sm text-muted-foreground">
-            기기에서 학교 좌석 앱을 열어 {seat.seat_no}석을 배정해 주세요.
-            이 화면으로 돌아와 ‘배정 완료’를 누르면 이용을 기록합니다.
+            헤이영 캠퍼스 또는 인덕대학교도서관 앱에서 {seat.seat_no}석을 배정해 주세요.
+            돌아와서 ‘배정 완료’를 누르면 이용을 기록합니다.
           </p>
           <Button type="submit" className="h-12" disabled={register.isPending}>
             {register.isPending ? '기록 중…' : '배정 완료'}
