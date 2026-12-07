@@ -7,6 +7,7 @@ import argparse
 import itertools
 import json
 import math
+import os
 import random
 import time
 import urllib.error
@@ -16,8 +17,8 @@ from datetime import datetime, timedelta, timezone
 from statistics import mean
 
 KST = timezone(timedelta(hours=9))
-CLIENT_POLL_SECONDS = 15  # 화면의 알림 폴링 간격(ADR 0009)
-TICK_SECONDS = 15  # 정리 작업 주기(ADR 0008)
+CLIENT_POLL_SECONDS = 10  # 화면의 알림 폴링 간격(ADR 0009·0036)
+TICK_SECONDS = 10  # 정리 작업 주기(ADR 0008·0036)
 NOTIFICATION_TIMEOUT_SECONDS = 120
 ATTRIBUTES = ("window", "outlet", "partition")
 
@@ -106,7 +107,8 @@ def notification_delay(base: str, samples: int, lead: float) -> dict:
     """입실 확인 알림 예정 시각(배정 10분 뒤)부터 API에 보이기까지의 지연을 잰다.
 
     시계를 예정 시각 lead초 전으로 옮긴 뒤 실제 시간이 흐르게 두고, 0.5초 간격으로 알림을 읽는다.
-    표본이 정리 작업 주기에 맞물리지 않도록 매번 0~15초를 무작위로 기다린 뒤 시작한다.
+    표본이 정리 작업 주기에 맞물리지 않도록 매번 0~TICK_SECONDS초를 무작위로 기다린 뒤 시작한다.
+    화면 표시 최악 추정은 API 반영 최대에 화면 폴링 간격을 더한 값이다.
     """
     delays = []
     for index in range(samples):
@@ -158,7 +160,14 @@ def main() -> None:
     request(args.base, "POST", "/demo/clock", {"set_to": f"{today}T14:00:00+09:00"})
     summary = condition_match(args.base)
     summary |= freshness(args.base, args.freshness_seconds, 5)
+    load_before = os.getloadavg()
     summary |= notification_delay(args.base, args.notification_samples, 5)
+    load_after = os.getloadavg()
+    # 정리 작업이 늦어지는 주원인인 기기 부하(1·5·15분 평균)를 함께 남긴다.
+    summary |= {
+        "load_avg_before": [round(v, 1) for v in load_before],
+        "load_avg_after": [round(v, 1) for v in load_after],
+    }
     print(json.dumps({"summary": summary}, ensure_ascii=False))
 
 
