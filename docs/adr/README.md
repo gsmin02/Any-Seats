@@ -5,18 +5,18 @@
 | 번호 | 제목 | 상태 |
 | --- | --- | --- |
 | [0000](0000-record-architecture-decisions.md) | ADR 작성 방식 | 채택됨 |
-| [0001](0001-guidance-only-role.md) | 안내형 역할 분담과 완료 버튼 기록 | 채택됨 |
+| [0001](0001-guidance-only-role.md) | 안내형 역할 분담과 완료 버튼 기록 | 채택됨(앱 이름 표기 개정: 0037) |
 | [0002](0002-target-and-form.md) | 대상 열람실과 서비스 형태 | 채택됨 |
 | [0003](0003-seat-policy-settings.md) | 좌석 정책 수치는 가정값을 설정값으로 둔다 | 채택됨 |
 | [0004](0004-operating-hours.md) | 운영 시간과 첫 폐관 계산 | 채택됨 |
-| [0005](0005-seat-status-adapter.md) | 좌석 현황 읽기 어댑터와 모의 구현 | 채택됨 |
+| [0005](0005-seat-status-adapter.md) | 좌석 현황 읽기 어댑터와 모의 구현 | 채택됨(좌석 수 개정: 0037) |
 | [0006](0006-usage-lifecycle.md) | 이용 기록 상태와 회원별 활성 기록 1건 | 채택됨 |
 | [0007](0007-common-clock.md) | 서버 공통 시계 | 채택됨 |
 | [0008](0008-cleanup-tick.md) | 정리 작업(tick) | 채택됨(주기 개정: 0036) |
 | [0009](0009-in-app-notifications.md) | 앱 안 알림 전달과 효력 판정 | 채택됨(주기 개정: 0036) |
 | [0010](0010-local-llm.md) | 로컬 LLM만 사용 | 채택됨 |
 | [0011](0011-chatbot-agent-tools.md) | 챗봇 구조: 읽기 전용 도구와 서버 생성 추천 카드 | 채택됨 |
-| [0012](0012-rag-documents.md) | 규정 문서 RAG와 절 번호 인용 | 채택됨 |
+| [0012](0012-rag-documents.md) | 규정 문서 RAG와 절 번호 인용 | 채택됨([문서 1] 출처 개정: 0037) |
 | [0013](0013-frontend-stack-design.md) | 프런트엔드 스택과 디자인 기준 | 채택됨 |
 | [0014](0014-simple-identification.md) | 학번 간이 식별과 관리자 토큰 | 채택됨 |
 | [0015](0015-api-contract.md) | API 계약 | 채택됨 |
@@ -36,8 +36,9 @@
 | [0029](0029-hybrid-retrieval.md) | 규정 검색의 순위 결합과 색인 수명 | 채택됨 |
 | [0030](0030-chat-tool-routing.md) | 명확한 챗봇 질문의 도구 선택과 근거 답변 | 채택됨 |
 | [0031](0031-admin-exam-period-api.md) | 관리자 시험기간 API 세부 | 채택됨 |
-| [0032](0032-demo-tools.md) | 시연 도구: 데이터 초기화와 화면 배치 | 채택됨 |
+| [0032](0032-demo-tools.md) | 시연 도구: 데이터 초기화와 화면 배치 | 채택됨(좌석 수 개정: 0037) |
 | [0033](0033-fake-llm-mode.md) | 데모 질문 처리와 가짜 LLM 모드 | 채택됨 |
 | [0034](0034-exception-guidance.md) | 예외 상황의 사용자 안내 | 채택됨 |
 | [0035](0035-e2e-playwright.md) | E2E 실행 방식 | 채택됨 |
 | [0036](0036-notification-latency-intervals.md) | 시간형 알림 30초 안 표시를 위한 주기 단축 | 채택됨 |
+| [0037](0037-induk-library-official-standards.md) | 인덕대 도서관 공식 기준 반영 | 채택됨 |

@@ -109,3 +109,13 @@ describe('배정 완료 시트의 예외 안내', () => {
     expect(await within(sheet).findByText(/폐관 시각 22:00까지 약 150분만 이용합니다/)).toBeInTheDocument()
   })
 })
+
+describe('학교 앱 열기 안내', () => {
+  it('공식 학교 앱 이름과 배정할 좌석을 안내한다', async () => {
+    stubApi(routes())
+    const user = userEvent.setup()
+    const sheet = await openSheet(user)
+    await user.click(within(sheet).getByRole('button', { name: '학교 앱 열기' }))
+    expect(within(sheet).getByText(/헤이영 캠퍼스 또는 인덕대학교도서관 앱에서 A-01석을 배정해 주세요/)).toBeVisible()
+  })
+})
