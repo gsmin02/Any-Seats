@@ -25,7 +25,10 @@ async function prepare(request: APIRequestContext) {
 
 /** E2E_SCREENSHOTS 폴더가 주어지면 단계 화면을 남긴다(시연 기록용). */
 async function shot(page: Page, name: string) {
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
+  if (!SHOTS) return
+  // 토스트가 아래에서 올라오는 애니메이션이 끝난 뒤 찍는다.
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${SHOTS}/${name}.png` })
 }
 
 async function openDemoTools(page: Page) {

@@ -73,6 +73,11 @@
   --toast-bottom: calc(env(safe-area-inset-bottom) + 11.25rem);
 }
 
+/* 토스트는 헤더·하단 탭(z-30) 위, 하단 시트 오버레이(z-50) 아래에 둔다. 시트 내용을 가리지 않는다. */
+[data-sonner-toaster][data-sonner-theme] {
+  z-index: 40;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
