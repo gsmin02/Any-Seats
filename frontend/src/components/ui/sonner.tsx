@@ -3,10 +3,16 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+const TOAST_OFFSET = { bottom: "var(--toast-bottom)", left: 16, right: 16 }
+
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
+      // 하단 탭 바(와 챗봇 입력창) 바로 위에 띄워 상단 헤더·시연 바·페이지 제목을 가리지 않는다(ADR 0038).
+      position="bottom-center"
+      offset={TOAST_OFFSET}
+      mobileOffset={TOAST_OFFSET}
       className="toaster group"
       icons={{
         success: (

@@ -19,7 +19,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <App />
       </BrowserRouter>
-      <Toaster position="top-center" richColors />
+      <Toaster richColors />
     </QueryClientProvider>
   </StrictMode>,
 )

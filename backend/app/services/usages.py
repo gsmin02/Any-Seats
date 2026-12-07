@@ -27,15 +27,15 @@ _USAGE_SELECT = """
 _ENDED_MESSAGES = {
     "RETURNED": (
         "반납 완료를 기록했습니다",
-        "{seat_no} 좌석 이용 기록을 {end}에 끝냈습니다.",
+        "{seat_no}석 · {end}에 반납했습니다.",
     ),
     "EXPIRED": (
         "이용 시간이 끝났습니다",
-        "{seat_no} 좌석 이용 시간이 {end}에 끝났습니다. 학교 앱에서도 퇴실을 확인해 주세요.",
+        "{seat_no}석 · {end}에 끝났습니다. 학교 앱에서 퇴실을 확인해 주세요.",
     ),
     "CLOSED": (
         "폐관으로 이용이 끝났습니다",
-        "폐관 시각 {end}에 {seat_no} 좌석 이용 기록을 끝냈습니다.",
+        "{seat_no}석 · 폐관 시각 {end}에 끝났습니다.",
     ),
 }
 
@@ -84,10 +84,10 @@ def my_active_usage(conn: psycopg.Connection, student_no: str, now: datetime) ->
 
 
 def _started_body(seat_no: str, plan: UsagePlan) -> str:
-    shortened = " 폐관 시각에 맞춰 이용 시간이 짧아졌습니다." if plan.shortened else ""
+    shortened = "(폐관 시각에 맞춰 단축)" if plan.shortened else ""
     return (
-        f"{seat_no} 좌석을 {hm(plan.ends_at)}까지 이용합니다.{shortened} "
-        f"학교 앱에서 {hm(plan.checkin_deadline)}까지 입실 확인을 해 주세요."
+        f"{seat_no}석 · {hm(plan.ends_at)}까지 이용{shortened}. "
+        f"{hm(plan.checkin_deadline)}까지 학교 앱에서 입실 확인해 주세요."
     )
 
 
@@ -182,7 +182,7 @@ def _active_usage_error(conn: psycopg.Connection, member_id: int) -> RuleViolati
     return RuleViolation(
         "ACTIVE_USAGE_EXISTS",
         f"이미 {current['seat_no']}석 이용 기록이 있습니다(종료 {hm(current['ends_at'])}). "
-        "학교 앱에서 반납한 뒤 '반납 완료'를 누르고 다시 등록해 주세요.",
+        "학교 앱에서 반납 후 '반납 완료'를 누르고 다시 등록해 주세요.",
         usage={
             "id": current["id"],
             "seat_no": current["seat_no"],
@@ -212,8 +212,8 @@ def _seat_taken_error(conn: psycopg.Connection, seat_no: str, seat: dict) -> Rul
         others = [s for s in seats if s.available and s.seat_no != seat_no]
     return RuleViolation(
         "SEAT_ALREADY_ASSIGNED",
-        f"{seat_no}석은 다른 이용자가 이미 배정 완료를 기록했습니다. "
-        "학교 앱에서 배정된 좌석 번호를 확인하거나 다른 빈자리를 골라 주세요.",
+        f"{seat_no}석은 이미 다른 이용자가 기록했습니다. "
+        "학교 앱의 좌석 번호를 확인하거나 다른 빈자리를 골라 주세요.",
         alternatives=[s.seat_no for s in others[:3]],
     )
 
@@ -261,8 +261,7 @@ def extend_usage(conn: psycopg.Connection, student_no: str, usage_id: int, now: 
         kind="usage_extended",
         title="연장 완료를 기록했습니다",
         body=(
-            f"{usage.seat_no} 좌석 이용이 {hm(new_end)}까지 늘었습니다"
-            f"(연장 {count}/{policy.max_extensions}회)."
+            f"{usage.seat_no}석 · {hm(new_end)}까지 이용(연장 {count}/{policy.max_extensions}회)."
         ),
         event_key=f"usage:{usage.id}:extended:{count}",
         now=now,

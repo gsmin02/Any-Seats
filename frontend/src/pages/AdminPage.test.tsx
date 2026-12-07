@@ -22,7 +22,7 @@ function examSection() {
 }
 
 async function saveToken(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('ADMIN_TOKEN'), 'secret')
+  await user.type(screen.getByLabelText('관리자 토큰'), 'secret')
   await user.click(screen.getByRole('button', { name: '저장' }))
 }
 

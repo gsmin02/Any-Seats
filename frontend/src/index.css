@@ -61,6 +61,21 @@
   --warning: #fdf3e1;
   --warning-foreground: #7a4b00;
   --radius: 0.75rem;
+  /* 토스트 위치: 하단 탭 바(57px) 위. 챗봇 입력창이 있으면 그 위로 올린다(ADR 0038). */
+  --toast-bottom: calc(env(safe-area-inset-bottom) + 4.5rem);
+}
+
+:root:has([data-chat-composer]) {
+  --toast-bottom: calc(env(safe-area-inset-bottom) + 8.25rem);
+}
+
+:root:has([data-chat-composer][data-with-chips]) {
+  --toast-bottom: calc(env(safe-area-inset-bottom) + 11.25rem);
+}
+
+/* 토스트는 헤더·하단 탭(z-30) 위, 하단 시트 오버레이(z-50) 아래에 둔다. 시트 내용을 가리지 않는다. */
+[data-sonner-toaster][data-sonner-theme] {
+  z-index: 40;
 }
 
 @layer base {

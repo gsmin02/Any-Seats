@@ -17,16 +17,16 @@ export function AppShell() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur">
-        <Link to="/" className="flex items-center gap-2" aria-label="자리있니 홈">
+        <Link to="/" className="flex min-h-11 items-center gap-2" aria-label="자리있니 홈">
           <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Armchair className="size-4.5" aria-hidden />
           </span>
-          <span className="text-lg font-bold tracking-tight text-brand-deep">자리있니</span>
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            학생 프로젝트
+          <span className="grid leading-none">
+            <span className="text-[17px] font-bold tracking-tight text-brand-deep">자리있니</span>
+            <span className="mt-1 text-[11px] font-medium text-muted-foreground">학생 프로젝트</span>
           </span>
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center">
           <StudentButton />
           <NotificationBell />
         </div>

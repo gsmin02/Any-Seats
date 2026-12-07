@@ -32,8 +32,8 @@ function describeMove(result: ClockResponse): string {
     end && `종료 예고 ${end}건`,
     ended && `종료 기록 ${ended}건`,
   ].filter(Boolean)
-  const tail = changes.length ? ` ${changes.join(', ')}을 만들었습니다.` : ''
-  return `시연 시계를 옮겼습니다(지금 ${formatDayTime(result.server_now)}).${tail}`
+  const tail = changes.length ? ` · ${changes.join(', ')}` : ''
+  return `시계를 ${formatDayTime(result.server_now)}에 맞췄습니다${tail}`
 }
 
 /** 시연 시계 조정과 시연 데이터 초기화(DEMO_MODE 전용, ADR 0026·0032). */
@@ -65,7 +65,7 @@ export function DemoTools() {
     move.reset()
     try {
       await reset.mutateAsync()
-      setMessage('시연 데이터를 지우고 시연 시계를 실제 시각으로 되돌렸습니다.')
+      setMessage('시연 데이터를 초기화했습니다.')
     } catch {
       // 오류 문장은 아래 alert로 보여 준다.
     }
@@ -107,10 +107,10 @@ export function DemoTools() {
       </div>
       {usage ? (
         <p className="text-xs text-muted-foreground">
-          {usage.seat_no}석 종료 {formatHm(usage.ends_at)} 기준입니다.
+          {usage.seat_no}석 종료 {formatHm(usage.ends_at)} 기준
         </p>
       ) : (
-        <p className="text-xs text-muted-foreground">‘종료 30분 전으로’는 이 기기의 학생에게 이용 기록이 있을 때 쓸 수 있습니다.</p>
+        <p className="text-xs text-muted-foreground">이용 중일 때 쓸 수 있습니다.</p>
       )}
 
       <form className="grid gap-1.5" onSubmit={submitTarget}>
@@ -132,7 +132,7 @@ export function DemoTools() {
 
       <div className="grid gap-2 border-t pt-4">
         <p className="text-sm text-muted-foreground">
-          회원·이용 기록·알림·시험기간·챗봇 대화를 지우고 시연 시계를 실제 시각으로 되돌립니다.
+          모든 시연 기록을 지우고 시계를 실제 시각으로 되돌립니다.
         </p>
         {confirmReset ? (
           <div className="grid grid-cols-2 gap-2">
@@ -174,7 +174,7 @@ export function DemoModeBar() {
         <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-[430px] overflow-y-auto rounded-t-2xl">
           <SheetHeader>
             <SheetTitle>시연 도구</SheetTitle>
-            <SheetDescription>DEMO_MODE에서만 보입니다. 옮긴 시각으로 알림과 종료 기록을 바로 계산합니다.</SheetDescription>
+            <SheetDescription>옮긴 시각으로 알림과 종료 기록을 바로 계산합니다.</SheetDescription>
           </SheetHeader>
           <div className="grid gap-4 px-4 pb-6">
             <DemoTools />

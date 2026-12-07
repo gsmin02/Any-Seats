@@ -201,7 +201,7 @@ def test_rejection_shows_existing_usage_and_how_to_register_again(api):
     assert body["usage"] == {"id": 1, "seat_no": "A-01", "ends_at": "2026-12-02T18:00:00+09:00"}
     assert body["message"] == (
         "이미 A-01석 이용 기록이 있습니다(종료 18:00). "
-        "학교 앱에서 반납한 뒤 '반납 완료'를 누르고 다시 등록해 주세요."
+        "학교 앱에서 반납 후 '반납 완료'를 누르고 다시 등록해 주세요."
     )
 
 

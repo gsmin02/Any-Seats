@@ -43,8 +43,8 @@ def send_checkin_reminders(conn: psycopg.Connection, now: datetime) -> int:
             kind="checkin_reminder",
             title="학교 앱에서 입실 확인을 해 주세요",
             body=(
-                f"{row['seat_no']} 좌석은 {hm(deadline)}까지 학교 좌석 앱에서 입실 확인을 해야 "
-                "합니다. 학교 앱에서 자리가 해제됐다면 자리있니에서 '반납 완료'를 눌러 주세요."
+                f"{row['seat_no']}석 · {hm(deadline)}까지 학교 앱에서 입실 확인해 주세요. "
+                "자리가 해제됐다면 '반납 완료'를 눌러 주세요."
             ),
             event_key=f"usage:{row['id']}:checkin_reminder",
             now=now,
@@ -81,7 +81,7 @@ def send_end_reminders(conn: psycopg.Connection, now: datetime) -> int:
             usage_id=row["id"],
             kind="end_reminder",
             title=f"{hm(row['ends_at'])}에 이용이 끝납니다",
-            body=f"{row['seat_no']} 좌석 이용이 {hm(row['ends_at'])}에 끝납니다. {advice}",
+            body=f"{row['seat_no']}석 · {advice}",
             event_key=f"usage:{row['id']}:end_reminder:{row['extension_count']}",
             now=now,
             reference_at=row["ends_at"],
@@ -109,5 +109,5 @@ def _extension_advice(
     except RuleViolation as exc:
         if exc.code == "TOO_EARLY":
             return exc.message
-        return f"{exc.message} 퇴실할 때 학교 좌석 앱에서 반납하고 '반납 완료'를 눌러 주세요."
-    return "더 이용하려면 학교 좌석 앱에서 연장한 뒤 '연장 완료'를 눌러 주세요."
+        return f"{exc.message} 퇴실할 때 학교 앱에서 반납 후 '반납 완료'를 눌러 주세요."
+    return "더 이용하려면 학교 앱에서 연장 후 '연장 완료'를 눌러 주세요."
