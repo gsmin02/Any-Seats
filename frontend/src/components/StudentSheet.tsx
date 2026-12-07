@@ -107,10 +107,7 @@ export function StudentSheet({
       <SheetContent side="bottom" className="mx-auto max-w-[430px] rounded-t-2xl">
         <SheetHeader>
           <SheetTitle>학번과 이름</SheetTitle>
-          <SheetDescription>
-            내 이용과 알림을 찾는 데만 씁니다. 시연에서는 가상 학번(예: 2026000001)을 입력해
-            주세요.
-          </SheetDescription>
+          <SheetDescription>이용 기록과 알림 확인에 사용합니다. (시연용 가상 학번)</SheetDescription>
         </SheetHeader>
         <StudentForm onDone={() => onOpenChange(false)} />
       </SheetContent>

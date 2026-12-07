@@ -174,7 +174,7 @@ export function DemoModeBar() {
         <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-[430px] overflow-y-auto rounded-t-2xl">
           <SheetHeader>
             <SheetTitle>시연 도구</SheetTitle>
-            <SheetDescription>DEMO_MODE에서만 보입니다. 옮긴 시각으로 알림과 종료 기록을 바로 계산합니다.</SheetDescription>
+            <SheetDescription>옮긴 시각으로 알림과 종료 기록을 바로 계산합니다.</SheetDescription>
           </SheetHeader>
           <div className="grid gap-4 px-4 pb-6">
             <DemoTools />

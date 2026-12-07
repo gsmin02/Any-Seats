@@ -103,7 +103,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
 
   await page.getByRole('button', { name: /^알림/ }).click()
   const inbox = page.getByRole('dialog', { name: '알림함' })
-  await expect(inbox.getByText('효력이 끝난 알림').first()).toBeVisible()
+  await expect(inbox.getByText('지난 알림').first()).toBeVisible()
   await shot(page, '06-inbox')
   await closeSheet(page)
 
