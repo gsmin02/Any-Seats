@@ -47,9 +47,9 @@ def insert_notification(db, member_id, event_key):
     )
 
 
-def test_seed_has_80_seats_in_zones_a_to_c(db):
+def test_seed_has_122_learning_lab_seats_in_zones_a_to_c(db):
     rows = db.execute("SELECT zone, count(*) AS n FROM seats GROUP BY zone ORDER BY zone")
-    assert [(r["zone"], r["n"]) for r in rows.fetchall()] == [("A", 28), ("B", 28), ("C", 24)]
+    assert [(r["zone"], r["n"]) for r in rows.fetchall()] == [("A", 42), ("B", 40), ("C", 40)]
 
 
 def test_seed_seat_attribute_counts(db):
@@ -61,7 +61,7 @@ def test_seed_seat_attribute_counts(db):
         FROM seats
         """
     ).fetchone()
-    assert (row["window"], row["outlet"], row["partition"]) == (13, 40, 28)
+    assert (row["window"], row["outlet"], row["partition"]) == (13, 63, 40)
 
 
 def test_seed_window_seats_with_outlet(db):

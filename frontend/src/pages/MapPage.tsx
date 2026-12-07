@@ -30,7 +30,7 @@ export function MapPage() {
     <div className="grid gap-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">좌석 배치도</h1>
-        <p className="mt-1 text-sm text-muted-foreground">1층 일반열람실 · 시연용 배치</p>
+        <p className="mt-1 text-sm text-muted-foreground">1층 러닝랩 122석 · 시연용 배치</p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="좌석 조건">
         {SEAT_ATTRIBUTES.map(({ key, label, icon: Icon }) => (

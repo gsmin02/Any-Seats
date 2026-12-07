@@ -2,20 +2,20 @@
 
 INSERT INTO library_settings DEFAULT VALUES;
 
--- 시연용 가상 배치 80석(실제 열람실 배치가 아니다). 좌석 번호는 존 안에서 행 우선으로 매긴다.
---   A존 4행 x 7열: 1행 창가, 양 끝 열 콘센트
---   B존 4행 x 7열: 전 좌석 칸막이, 양 끝 열 콘센트
---   C존 4행 x 6열: 1행 창가, 전 좌석 콘센트(노트북석)
+-- 1층 아이리스 플랫폼 러닝랩의 공식 좌석 수 122석(ADR 0037). 존 구분과 좌석 속성은 현장 실사 전의
+-- 시연용 가상 배치다. 좌석 번호는 존 안에서 행 우선으로 매기고, 마지막 행은 남은 좌석만 채운다.
+--   A존 42석, 7열 x 6행: 1행 창가, 양 끝 열 콘센트
+--   B존 40석, 7열 x 6행(마지막 행 5석): 전 좌석 칸막이, 양 끝 열 콘센트
+--   C존 40석, 6열 x 7행(마지막 행 4석): 1행 창가, 전 좌석 콘센트(노트북석)
 INSERT INTO seats (seat_no, zone, row_no, col_no, is_window, has_outlet, has_partition)
 SELECT
-    format('%s-%s', z.zone, lpad(((r - 1) * z.cols + c)::text, 2, '0')),
+    format('%s-%s', z.zone, lpad(n::text, 2, '0')),
     z.zone,
-    r,
-    c,
-    z.zone IN ('A', 'C') AND r = 1,
-    z.zone = 'C' OR c IN (1, z.cols),
+    (n - 1) / z.cols + 1,
+    (n - 1) % z.cols + 1,
+    z.zone IN ('A', 'C') AND (n - 1) / z.cols = 0,
+    z.zone = 'C' OR (n - 1) % z.cols + 1 IN (1, z.cols),
     z.zone = 'B'
-FROM (VALUES ('A', 4, 7), ('B', 4, 7), ('C', 4, 6)) AS z (zone, rows, cols)
-CROSS JOIN LATERAL generate_series(1, z.rows) AS r
-CROSS JOIN LATERAL generate_series(1, z.cols) AS c
-ORDER BY z.zone, r, c;
+FROM (VALUES ('A', 42, 7), ('B', 40, 7), ('C', 40, 6)) AS z (zone, seats, cols)
+CROSS JOIN LATERAL generate_series(1, z.seats) AS n
+ORDER BY z.zone, n;
