@@ -38,7 +38,7 @@ describe('시연 도구', () => {
     await user.click(within(sheet).getByRole('button', { name: '+10분' }))
 
     expect(await within(sheet).findByRole('status')).toHaveTextContent(
-      '시연 시계를 옮겼습니다(지금 12월 2일 14:10). 입실 확인 알림 1건을 만들었습니다.',
+      '시계를 12월 2일 14:10에 맞췄습니다 · 입실 확인 알림 1건',
     )
     const call = fetchMock.mock.calls.find(([url]) => String(url) === '/api/demo/clock')
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ advance_minutes: 10 })
@@ -58,6 +58,6 @@ describe('시연 도구', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/demo/reset')).toBe(false)
 
     await user.click(within(sheet).getByRole('button', { name: '초기화 확인' }))
-    expect(await within(sheet).findByRole('status')).toHaveTextContent('시연 데이터를 지우고')
+    expect(await within(sheet).findByRole('status')).toHaveTextContent('시연 데이터를 초기화했습니다.')
   })
 })

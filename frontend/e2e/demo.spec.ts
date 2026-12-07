@@ -56,7 +56,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
 
   // 0:00~1:00 챗봇 추천 + [문서 2] 인용 → '배정 완료' → 토스트·배지·타이머
   await tab(page, '챗봇')
-  await page.getByRole('button', { name: '창가에 콘센트 있는 자리 찾아줘, 연장 규정도' }).click()
+  await page.getByRole('button', { name: '창가·콘센트 빈자리와 연장 규정' }).click()
   const conversation = page.getByRole('list', { name: '대화' })
   await expect(conversation.getByText(/\[문서 2 §3\]/)).toBeVisible()
   const cards = conversation.getByRole('list', { name: '추천 좌석' })
@@ -98,7 +98,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   await expect(page.getByText(/에 이용이 끝납니다$/)).toBeVisible()
   await page.getByRole('button', { name: '연장 완료' }).click()
   await expect(page.getByText(/^새 종료 시각은 .+입니다\.$/)).toBeVisible()
-  await expect(page.getByText('연장 기록').locator('..')).toContainText('1회')
+  await expect(page.getByText('연장 횟수').locator('..')).toContainText('1 / 2회')
   await shot(page, '05-extended')
 
   await page.getByRole('button', { name: /^알림/ }).click()
@@ -109,7 +109,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
 
   // 2:00~3:00 관리자 화면에서 오늘부터 시험기간 등록 → 홈 배지 '24시간 개방'
   await page.goto('/admin')
-  await page.getByLabel('ADMIN_TOKEN').fill(ADMIN_TOKEN)
+  await page.getByLabel('관리자 토큰').fill(ADMIN_TOKEN)
   await page.getByRole('button', { name: '저장' }).click()
   await expect(page.getByText(/등록된 시험기간이 없습니다/)).toBeVisible()
   await page.getByRole('button', { name: '시험기간 등록' }).click()
@@ -122,7 +122,7 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
 
   // 챗봇 "오늘 몇 시까지 해?" → 시험기간 기준 답변
   await tab(page, '챗봇')
-  await page.getByRole('button', { name: '오늘 몇 시까지 해?' }).click()
+  await page.getByRole('button', { name: '오늘 운영시간' }).click()
   await expect(page.getByText(/등록된 시험기간이라 자정을 넘어 연속 개방합니다/)).toBeVisible()
   await shot(page, '09-chat-hours')
 

@@ -44,7 +44,7 @@ export function AdminPage() {
     <div className="grid gap-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">관리자</h1>
-        <p className="mt-1 text-sm text-muted-foreground">시험기간 등록, 좌석 현황, 시연 도구</p>
+        <p className="mt-1 text-sm text-muted-foreground">시험기간 · 좌석 현황 · 시연 도구</p>
       </div>
       <TokenSection token={token} onSave={saveToken} />
       <ExamPeriodSection token={token} onInvalidToken={() => saveToken('')} />
@@ -74,16 +74,16 @@ function TokenSection({ token, onSave }: { token: string; onSave: (token: string
   return (
     <section className="grid gap-3 rounded-2xl border bg-card p-5" aria-labelledby="admin-token-title">
       <h2 id="admin-token-title" className="flex items-center gap-2 text-base font-semibold">
-        <KeyRound className="size-4 text-primary" aria-hidden /> 관리자 토큰
+        <KeyRound className="size-4 text-primary" aria-hidden /> 관리자 인증
       </h2>
       {token && !editing ? (
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">이 탭에 토큰을 저장했습니다.</p>
+          <p className="text-sm text-muted-foreground">저장됨</p>
           <Button variant="outline" className="h-11" onClick={() => setEditing(true)}>바꾸기</Button>
         </div>
       ) : (
         <form className="grid gap-1.5" onSubmit={submit}>
-          <Label htmlFor="admin-token">ADMIN_TOKEN</Label>
+          <Label htmlFor="admin-token">관리자 토큰</Label>
           <div className="flex gap-2">
             <Input
               id="admin-token"
@@ -95,7 +95,7 @@ function TokenSection({ token, onSave }: { token: string; onSave: (token: string
             />
             <Button type="submit" className="h-11" disabled={!value.trim()}>저장</Button>
           </div>
-          <p className="text-xs text-muted-foreground">서버의 ADMIN_TOKEN 값입니다. 시연용 보호 장치이며 이 탭을 닫으면 지워집니다.</p>
+          <p className="text-xs text-muted-foreground">이 탭을 닫으면 지워집니다.</p>
         </form>
       )}
     </section>
@@ -149,12 +149,12 @@ function ExamPeriodSection({ token, onInvalidToken }: { token: string; onInvalid
         <CalendarRange className="size-4 text-primary" aria-hidden /> 시험기간
       </h2>
       {!token ? (
-        <p className="text-sm text-muted-foreground">관리자 토큰을 저장하면 시험기간을 등록하고 볼 수 있습니다.</p>
+        <p className="text-sm text-muted-foreground">관리자 토큰을 저장하면 볼 수 있습니다.</p>
       ) : (
         <>
-          {periods.isPending && <p role="status" className="text-sm text-muted-foreground">시험기간을 불러오는 중입니다.</p>}
+          {periods.isPending && <p role="status" className="text-sm text-muted-foreground">불러오는 중…</p>}
           {periods.data?.exam_periods.length === 0 && (
-            <p className="text-sm text-muted-foreground">등록된 시험기간이 없습니다. 지금은 평시 07:00~22:00으로 계산합니다.</p>
+            <p className="text-sm text-muted-foreground">등록된 시험기간이 없습니다.</p>
           )}
           {periods.data && periods.data.exam_periods.length > 0 && (
             <ul className="grid gap-2" aria-label="등록된 시험기간">
@@ -200,7 +200,7 @@ function ExamPeriodSection({ token, onInvalidToken }: { token: string; onInvalid
               <Label htmlFor="exam-note">메모(선택)</Label>
               <Input id="exam-note" maxLength={100} className="h-11" placeholder="기말고사" value={note} onChange={(event) => setNote(event.target.value)} />
             </div>
-            <p className="text-xs text-muted-foreground">첫날 07:00부터 마지막 날 22:00까지 자정을 넘어 연속 개방합니다.</p>
+            <p className="text-xs text-muted-foreground">첫날 07:00 ~ 마지막 날 22:00 연속 개방</p>
             <Button type="submit" className="h-11" disabled={register.isPending}>
               {register.isPending ? '등록 중…' : '시험기간 등록'}
             </Button>
@@ -231,7 +231,7 @@ function SeatStatusSection() {
         <LayoutGrid className="size-4 text-primary" aria-hidden /> 좌석 현황
       </h2>
       {seats.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(seats.error)}</p>}
-      {seats.isPending && <p role="status" className="text-sm text-muted-foreground">좌석 현황을 불러오는 중입니다.</p>}
+      {seats.isPending && <p role="status" className="text-sm text-muted-foreground">불러오는 중…</p>}
       {data && (
         <>
           <p className="text-sm">
@@ -242,7 +242,7 @@ function SeatStatusSection() {
           </p>
           {data.stale && (
             <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-              좌석 현황이 60초 넘게 갱신되지 않았습니다. 학생 화면에도 오래됨 경고가 표시됩니다.
+              좌석 현황이 60초 넘게 갱신되지 않았습니다.
             </p>
           )}
           <table className="w-full text-sm">
