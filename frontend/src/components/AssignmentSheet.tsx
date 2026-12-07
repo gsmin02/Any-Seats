@@ -1,4 +1,4 @@
-import { Armchair } from 'lucide-react'
+import { Armchair, UserRound } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -10,7 +10,7 @@ import { useAvailableSeats, useOpeningHours, useRegisterUsage, useSeats } from '
 import { ApiError, errorMessage, serverNow } from '@/lib/api'
 import { SEAT_ATTRIBUTES } from '@/lib/seat-attributes'
 import { saveStudent, useStudent, validateStudent } from '@/lib/student'
-import { formatClosing, formatDayTime } from '@/lib/time'
+import { formatClosing, formatDayTime, formatHm } from '@/lib/time'
 import type { Seat, SeatConditions } from '@/lib/types'
 
 const USAGE_HOURS = 4
@@ -54,7 +54,7 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
       const result = await register.mutateAsync({ ...identity, seatNo: seat.seat_no })
       if (!student) {
         saveStudent(identity)
-        toast.success(`${seat.seat_no}석 이용을 기록했습니다. 종료 예정 ${formatDayTime(result.usage.ends_at)}`)
+        toast.success(`${seat.seat_no}석 배정을 기록했습니다`, { description: `${formatDayTime(result.usage.ends_at)} 종료 예정` })
       }
       onClose()
     } catch (requestError) {
@@ -73,9 +73,7 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
       <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-[430px] overflow-y-auto rounded-t-2xl">
         <SheetHeader>
           <SheetTitle>{seat.seat_no}석</SheetTitle>
-          <SheetDescription>
-            학교 좌석 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요. 이용 시간과 알림이 이때부터 계산됩니다.
-          </SheetDescription>
+          <SheetDescription>학교 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요.</SheetDescription>
         </SheetHeader>
         <form className="grid gap-4 px-4 pb-6" onSubmit={(event) => void submit(event)}>
           <ul className="flex flex-wrap gap-2 text-sm text-muted-foreground">
@@ -88,20 +86,22 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
           {takenNow && (
             <div className="grid gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
               <p>
-                {map.data?.status_updated_at ? `${formatDayTime(map.data.status_updated_at)} 현황에서 ` : '최근 현황에서 '}
-                {seat.seat_no}석은 이용 중입니다. 학교 앱에서 배정되지 않으면 다른 빈자리를 골라 주세요.
+                {map.data?.status_updated_at ? `${formatHm(map.data.status_updated_at)} 현황 기준 ` : '최근 현황 기준 '}
+                이용 중인 좌석입니다. 다른 빈자리를 골라 주세요.
               </p>
               <SeatChoices seats={alternatives?.map((candidate) => candidate.seat_no)} onPick={switchSeat} all={map.data?.seats} />
             </div>
           )}
           {shortened && closesAt && (
             <p className="rounded-lg bg-secondary p-3 text-sm">
-              지금 기록하면 폐관 시각 {formatClosing(closesAt, serverNow())}까지 약 {Math.max(minutesLeft ?? 0, 0)}분만 이용합니다.
-              1회 이용 시간({USAGE_HOURS}시간)보다 짧게 기록됩니다.
+              폐관 시각 {formatClosing(closesAt, serverNow())}까지 약 {Math.max(minutesLeft ?? 0, 0)}분만 이용합니다.
             </p>
           )}
           {student ? (
-            <p className="text-sm text-muted-foreground">{student.name}님의 이용으로 기록합니다.</p>
+            <dl className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm">
+              <dt className="flex items-center gap-1.5 text-muted-foreground"><UserRound className="size-4" aria-hidden />이용자</dt>
+              <dd className="font-medium">{student.name} · <span className="tabular-nums">{student.studentNo}</span></dd>
+            </dl>
           ) : (
             <StudentFields studentNo={studentNo} name={name} onStudentNoChange={setStudentNo} onNameChange={setName} />
           )}
@@ -116,23 +116,24 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
               {suggested && <SeatChoices seats={suggested} onPick={switchSeat} all={map.data?.seats} />}
             </div>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11"
-            aria-expanded={showSchoolApp}
-            aria-controls="school-app-guidance"
-            onClick={() => setShowSchoolApp((visible) => !visible)}
-          >
-            학교 앱 열기
-          </Button>
-          <p id="school-app-guidance" hidden={!showSchoolApp} className="text-sm text-muted-foreground">
+          <p id="school-app-guidance" hidden={!showSchoolApp} className="rounded-lg bg-secondary p-3 text-sm">
             헤이영 캠퍼스 또는 인덕대학교도서관 앱에서 {seat.seat_no}석을 배정해 주세요.
-            돌아와서 ‘배정 완료’를 누르면 이용을 기록합니다.
           </p>
-          <Button type="submit" className="h-12" disabled={register.isPending}>
-            {register.isPending ? '기록 중…' : '배정 완료'}
-          </Button>
+          <div className="grid grid-cols-[2fr_3fr] gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12"
+              aria-expanded={showSchoolApp}
+              aria-controls="school-app-guidance"
+              onClick={() => setShowSchoolApp((visible) => !visible)}
+            >
+              학교 앱 열기
+            </Button>
+            <Button type="submit" className="h-12" disabled={register.isPending}>
+              {register.isPending ? '기록 중…' : '배정 완료'}
+            </Button>
+          </div>
         </form>
       </SheetContent>
     </Sheet>
@@ -141,11 +142,11 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
 
 /** 다른 빈자리 추천 버튼. 누르면 시트의 좌석을 바꾼다. */
 function SeatChoices({ seats, all, onPick }: { seats?: string[]; all?: Seat[]; onPick: (seat: Seat) => void }) {
-  if (seats === undefined) return <p role="status">같은 조건의 다른 빈자리를 찾는 중입니다.</p>
+  if (seats === undefined) return <p role="status">다른 빈자리를 찾는 중…</p>
   const choices = seats
     .map((seatNo) => all?.find((candidate) => candidate.seat_no === seatNo))
     .filter((candidate): candidate is Seat => candidate !== undefined)
-  if (choices.length === 0) return <p>같은 조건의 다른 빈자리를 찾지 못했습니다. 배치도에서 골라 주세요.</p>
+  if (choices.length === 0) return <p>같은 조건의 빈자리가 없습니다. 배치도에서 골라 주세요.</p>
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="다른 빈자리">
       {choices.map((candidate) => (
