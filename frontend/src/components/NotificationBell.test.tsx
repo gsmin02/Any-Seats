@@ -8,7 +8,7 @@ const notification = (id: number, title: string, overrides: Record<string, unkno
   id,
   kind: 'end_reminder',
   title,
-  body: 'A-01석 · 더 이용하려면 학교 앱에서 연장한 뒤 ‘연장 완료’를 눌러 주세요.',
+  body: '31번 · 더 이용하려면 학교 앱에서 연장한 뒤 ‘연장 완료’를 눌러 주세요.',
   reference_at: SERVER_NOW,
   created_at: SERVER_NOW,
   read_at: null,
