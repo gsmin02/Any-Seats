@@ -4,7 +4,7 @@
 
 말로 찾고 바로 앉는 도서관 좌석 안내 서비스입니다. 인덕대 도서관 1층 일반열람실 이용자를 초기 대상으로, 모바일 웹에서 빈자리를 찾고 이용 시간을 챙기도록 돕습니다.
 
-좌석은 1층 아이리스 플랫폼 러닝랩의 공식 좌석 수인 122석입니다([문서 1](docs/library/1-facilities.md)). 좌석 현황과 A~C존 구분, 창가·콘센트·칸막이 속성은 현장 실사 전의 시연용 가상 배치입니다.
+좌석은 학교 앱 1층 배치도 기준 190석(2026-12-08 확인)이고, 좌석 번호와 배치도 모양도 학교 앱과 같습니다([ADR 0039](docs/adr/0039-real-seat-map.md)). 창가는 32석, 콘센트는 전 좌석입니다. 좌석 현황(빈자리·이용 중)은 시연용 모의 데이터입니다.
 
 자리있니는 안내형 서비스입니다.
 
@@ -21,12 +21,13 @@
   <img src="docs/screenshots/step-3/01-recommendation.png" alt="챗봇이 창가·콘센트 빈자리 카드와 연장 규정 인용을 함께 보여 주는 화면" width="220">
   <img src="docs/screenshots/step-3/03-already-recorded.png" alt="이미 기록된 좌석을 다시 누르면 기존 기록과 확인 방법을 안내하는 화면" width="220">
   <img src="docs/screenshots/step-3/08-home-exam-mode.png" alt="시험기간 등록 뒤 홈 배지가 시험기간 24시간 개방으로 바뀐 화면" width="220">
+  <img src="docs/screenshots/followup-5/map-390.png" alt="학교 앱 배치도와 같은 배치로 좌석 번호를 그린 배치도 화면" width="220">
 </p>
 
 | 화면 | 내용 |
 | --- | --- |
 | 홈 | 운영 상태, 잔여석, 내 이용 타이머 |
-| 배치도 | 창가·콘센트·칸막이 조건 필터, 좌석 선택, '배정 완료' 안내 시트 |
+| 배치도 | 학교 앱과 같은 좌석 배치·번호(가로·세로 스크롤), 창가 필터, 좌석 선택, '배정 완료' 안내 시트 |
 | 챗봇 | 조건 질문 → 추천 카드, 규정 답변과 문서 인용 |
 | 내 이용 | 남은 시간, '연장 완료'·'반납 완료' |
 | 알림 벨 | 입실 확인 알림, 종료 30분 전 예고. 정리 작업과 화면 모두 10초마다 확인해 예정 시각부터 30초 안에 표시 |
@@ -82,7 +83,14 @@ docker compose restart app-server
 ```
 
 `docker compose down`으로 서비스를 종료해도 PostgreSQL과 Ollama의 데이터는 보존됩니다.
-데이터베이스 스키마가 바뀐 뒤에는 `docker compose down -v`로 볼륨을 지우고 다시 띄웁니다.
+데이터베이스 스키마나 좌석 시드가 바뀐 뒤에는 PostgreSQL 볼륨만 지우고 다시 띄웁니다.
+`docker compose down -v`는 받아 둔 Ollama 모델 볼륨까지 지우므로 쓰지 않습니다.
+
+```sh
+docker compose down
+docker volume rm any-seats_postgres-data
+docker compose up --build --wait
+```
 
 ### 관리자와 시연 도구
 
