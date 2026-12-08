@@ -38,7 +38,7 @@ def test_checkin_reminder_is_sent_ten_minutes_after_registration(api, db):
     [reminder] = reminders(db, "checkin_reminder")
     assert reminder["event_key"] == f"usage:{usage_id}:checkin_reminder"
     assert reminder["reference_at"] == kst(2026, 12, 2, 14, 20)
-    assert "14:20" in reminder["body"]
+    assert reminder["body"].startswith("31번 · 14:20까지")
     assert "반납 완료" in reminder["body"]
 
 

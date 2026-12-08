@@ -200,7 +200,7 @@ def test_rejection_shows_existing_usage_and_how_to_register_again(api):
     body = register(api, seat_no="1").json()
     assert body["usage"] == {"id": 1, "seat_no": "31", "ends_at": "2026-12-02T18:00:00+09:00"}
     assert body["message"] == (
-        "이미 31석 이용 기록이 있습니다(종료 18:00). "
+        "이미 31번 좌석 이용 기록이 있습니다(종료 18:00). "
         "학교 앱에서 반납 후 '반납 완료'를 누르고 다시 등록해 주세요."
     )
 

@@ -87,7 +87,7 @@ def render_answer(selection: str, tools: dict[str, dict], now: datetime) -> Chat
         if usage:
             end = hm(datetime.fromisoformat(usage["ends_at"]))
             seat = usage["seat_no"]
-            parts.append(f"자리있니에 기록된 이용 좌석은 {seat}석입니다. {end}에 끝납니다.")
+            parts.append(f"자리있니에 기록된 이용 좌석은 {seat}번입니다. {end}에 끝납니다.")
         else:
             parts.append("자리있니에 현재 이용 중인 기록이 없습니다.")
     if "search_library_docs" in tools:

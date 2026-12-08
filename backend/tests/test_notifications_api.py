@@ -31,7 +31,7 @@ def test_registration_leaves_one_unread_notification(api):
     [item] = body["notifications"]
     assert item["kind"] == "usage_started"
     assert item["title"] == "배정 완료를 기록했습니다"
-    assert "18:00" in item["body"]
+    assert item["body"].startswith("31번 · 18:00까지 이용")
     assert item["created_at"] == "2026-12-02T14:00:00+09:00"
     assert (item["reference_at"], item["read_at"], item["valid"]) == (None, None, True)
 

@@ -27,15 +27,15 @@ _USAGE_SELECT = """
 _ENDED_MESSAGES = {
     "RETURNED": (
         "반납 완료를 기록했습니다",
-        "{seat_no}석 · {end}에 반납했습니다.",
+        "{seat_no}번 · {end}에 반납했습니다.",
     ),
     "EXPIRED": (
         "이용 시간이 끝났습니다",
-        "{seat_no}석 · {end}에 끝났습니다. 학교 앱에서 퇴실을 확인해 주세요.",
+        "{seat_no}번 · {end}에 끝났습니다. 학교 앱에서 퇴실을 확인해 주세요.",
     ),
     "CLOSED": (
         "폐관으로 이용이 끝났습니다",
-        "{seat_no}석 · 폐관 시각 {end}에 끝났습니다.",
+        "{seat_no}번 · 폐관 시각 {end}에 끝났습니다.",
     ),
 }
 
@@ -86,7 +86,7 @@ def my_active_usage(conn: psycopg.Connection, student_no: str, now: datetime) ->
 def _started_body(seat_no: str, plan: UsagePlan) -> str:
     shortened = "(폐관 시각에 맞춰 단축)" if plan.shortened else ""
     return (
-        f"{seat_no}석 · {hm(plan.ends_at)}까지 이용{shortened}. "
+        f"{seat_no}번 · {hm(plan.ends_at)}까지 이용{shortened}. "
         f"{hm(plan.checkin_deadline)}까지 학교 앱에서 입실 확인해 주세요."
     )
 
@@ -107,9 +107,9 @@ def start_usage(
         (seat_no,),
     ).fetchone()
     if seat is None:
-        raise NotFound("SEAT_NOT_FOUND", f"{seat_no} 좌석을 찾을 수 없습니다.")
+        raise NotFound("SEAT_NOT_FOUND", f"{seat_no}번 좌석을 찾을 수 없습니다.")
     if not seat["enabled"]:
-        raise RuleViolation("SEAT_DISABLED", f"{seat_no} 좌석은 사용 중지 상태입니다.")
+        raise RuleViolation("SEAT_DISABLED", f"{seat_no}번 좌석은 사용 중지 상태입니다.")
     plan = plan_usage(now, load_policy(conn), load_exam_periods(conn, now, lock=True))
     # 이름은 마지막 입력으로 바꾼다.
     member_id = conn.execute(
@@ -181,7 +181,7 @@ def _active_usage_error(conn: psycopg.Connection, member_id: int) -> RuleViolati
         return None
     return RuleViolation(
         "ACTIVE_USAGE_EXISTS",
-        f"이미 {current['seat_no']}석 이용 기록이 있습니다(종료 {hm(current['ends_at'])}). "
+        f"이미 {current['seat_no']}번 좌석 이용 기록이 있습니다(종료 {hm(current['ends_at'])}). "
         "학교 앱에서 반납 후 '반납 완료'를 누르고 다시 등록해 주세요.",
         usage={
             "id": current["id"],
@@ -212,7 +212,7 @@ def _seat_taken_error(conn: psycopg.Connection, seat_no: str, seat: dict) -> Rul
         others = [s for s in seats if s.available and s.seat_no != seat_no]
     return RuleViolation(
         "SEAT_ALREADY_ASSIGNED",
-        f"{seat_no}석은 이미 다른 이용자가 기록했습니다. "
+        f"{seat_no}번 좌석은 이미 다른 이용자가 기록했습니다. "
         "학교 앱의 좌석 번호를 확인하거나 다른 빈자리를 골라 주세요.",
         alternatives=[s.seat_no for s in others[:3]],
     )
@@ -261,7 +261,7 @@ def extend_usage(conn: psycopg.Connection, student_no: str, usage_id: int, now: 
         kind="usage_extended",
         title="연장 완료를 기록했습니다",
         body=(
-            f"{usage.seat_no}석 · {hm(new_end)}까지 이용(연장 {count}/{policy.max_extensions}회)."
+            f"{usage.seat_no}번 · {hm(new_end)}까지 이용(연장 {count}/{policy.max_extensions}회)."
         ),
         event_key=f"usage:{usage.id}:extended:{count}",
         now=now,

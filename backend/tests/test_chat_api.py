@@ -179,6 +179,13 @@ def test_chat_binds_student_to_request_and_separates_history(api):
     assert history[other["X-Student-No"]][0]["content"] == "다른 질문"
 
 
+def test_chat_names_my_seat_by_school_app_number(api):
+    usage = {"seat_no": "105", "ends_at": "2026-12-02T18:00:00+09:00"}
+    install_agent(api.client, "get_my_usage_status", {}, {"usage": usage}, "이용 기록 조회")
+    reply = api.client.post("/chat", headers=STUDENT, json={"message": "내 이용을 알려줘"}).json()
+    assert reply["answer"] == "자리있니에 기록된 이용 좌석은 105번입니다. 18:00에 끝납니다."
+
+
 def test_chat_rejects_missing_identity_and_blank_question(api):
     assert api.client.post("/chat", json={"message": "질문"}).status_code == 422
     assert api.client.post("/chat", headers=STUDENT, json={"message": " "}).status_code == 422
