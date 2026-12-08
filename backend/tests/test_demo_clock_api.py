@@ -16,7 +16,7 @@ HEADERS = {"X-Student-No": STUDENT_NO}
 NO_TICK_WORK = {"ended": 0, "checkin_reminders": 0, "end_reminders": 0}
 
 
-def register(api, seat_no="A-01"):
+def register(api, seat_no="31"):
     payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": seat_no}
     response = api.client.post("/usages", json=payload)
     assert response.status_code == 201

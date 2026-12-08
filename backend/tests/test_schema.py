@@ -47,9 +47,11 @@ def insert_notification(db, member_id, event_key):
     )
 
 
-def test_seed_has_122_learning_lab_seats_in_zones_a_to_c(db):
-    rows = db.execute("SELECT zone, count(*) AS n FROM seats GROUP BY zone ORDER BY zone")
-    assert [(r["zone"], r["n"]) for r in rows.fetchall()] == [("A", 42), ("B", 40), ("C", 40)]
+def test_seed_has_190_seats_numbered_like_the_school_app(db):
+    rows = db.execute("SELECT seat_no FROM seats ORDER BY seat_no::integer").fetchall()
+    numbers = [int(r["seat_no"]) for r in rows]
+    assert len(numbers) == 190
+    assert set(range(1, 195)) - set(numbers) == {179, 180, 189, 190}
 
 
 def test_seed_seat_attribute_counts(db):
@@ -61,16 +63,29 @@ def test_seed_seat_attribute_counts(db):
         FROM seats
         """
     ).fetchone()
-    assert (row["window"], row["outlet"], row["partition"]) == (13, 63, 40)
+    assert (row["window"], row["outlet"], row["partition"]) == (32, 190, 0)
 
 
-def test_seed_window_seats_with_outlet(db):
+def test_seed_window_seats_are_the_four_edge_rows(db):
+    rows = db.execute("SELECT seat_no FROM seats WHERE is_window").fetchall()
+    expected = [*range(31, 49), *range(99, 113)]
+    assert sorted(int(r["seat_no"]) for r in rows) == expected
+
+
+def test_seed_positions_follow_the_school_app_map(db):
     rows = db.execute(
-        "SELECT seat_no FROM seats WHERE is_window AND has_outlet ORDER BY seat_no"
+        "SELECT seat_no, pos_x, pos_y FROM seats WHERE seat_no IN ('31', '42', '112', '105')"
     ).fetchall()
-    assert [r["seat_no"] for r in rows] == [
-        "A-01", "A-07", "C-01", "C-02", "C-03", "C-04", "C-05", "C-06",
-    ]  # fmt: skip
+    position = {r["seat_no"]: (r["pos_x"], r["pos_y"]) for r in rows}
+    # 31~42는 맨 아래 가로 줄(왼쪽에서 오른쪽), 112~105는 맨 위 가로 줄(오른쪽 번호가 작다)
+    assert position["31"][1] == position["42"][1] and position["31"][0] < position["42"][0]
+    assert position["112"][1] == position["105"][1] and position["112"][0] < position["105"][0]
+    assert position["112"][1] < position["31"][1]
+
+
+def test_seat_no_must_be_a_number(db):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("INSERT INTO seats (seat_no, pos_x, pos_y) VALUES ('A-01', 1, 1)")
 
 
 def test_seed_has_single_library_settings_row(db):

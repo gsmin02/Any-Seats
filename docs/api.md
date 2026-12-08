@@ -64,9 +64,11 @@
 좌석 하나는 아래 모양입니다. `status`는 `available`(빈자리), `occupied`(사용 중), `unknown`(현황 없음), `disabled`(사용 중지) 가운데 하나입니다.
 
 ```json
-{"seat_no": "A-01", "zone": "A", "row": 1, "col": 1,
+{"seat_no": "105", "x": 1366, "y": 41,
  "window": true, "outlet": true, "partition": false, "status": "available"}
 ```
+
+`seat_no`는 학교 앱과 같은 좌석 번호이고 화면에는 '105번'처럼 씁니다. `x`·`y`는 학교 앱 배치도에서 잰 좌석 중심 좌표(px)입니다([ADR 0039](adr/0039-real-seat-map.md)).
 
 좌석 응답에는 현황 갱신 정보가 함께 들어갑니다([ADR 0005](adr/0005-seat-status-adapter.md)).
 
@@ -77,13 +79,13 @@
 
 ### GET /seats
 
-배치도입니다. 좌석 122석 전체와 잔여석 요약을 돌려줍니다. 좌석 수는 1층 러닝랩의 공식 좌석 수이고,
-존(A~C)과 창가·콘센트·칸막이 속성은 시연용 가상 배치입니다([ADR 0037](adr/0037-induk-library-official-standards.md)).
+배치도입니다. 좌석 190석 전체와 잔여석 요약을 돌려줍니다. 좌석과 속성은 학교 앱 1층 배치도 기준(2026-12-08 확인)입니다.
+창가는 32석, 콘센트는 전 좌석이고 칸막이 좌석은 없습니다. 좌석 현황은 시연용 모의 데이터입니다.
 
 | 필드 | 설명 |
 | --- | --- |
 | `summary` | `total`, `available`, `available_window`, `available_outlet`, `available_partition` |
-| `seats` | 좌석 번호 순 전체 좌석 |
+| `seats` | 좌석 번호(숫자) 순 전체 좌석 |
 
 ### GET /seats/available
 

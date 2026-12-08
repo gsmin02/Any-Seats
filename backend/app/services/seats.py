@@ -9,9 +9,8 @@ import psycopg
 @dataclass(frozen=True)
 class SeatState:
     seat_no: str
-    zone: str
-    row: int
-    col: int
+    x: int  # 학교 앱 배치도의 좌석 중심 좌표(px)
+    y: int
     window: bool
     outlet: bool
     partition: bool
@@ -34,18 +33,17 @@ def _status(enabled: bool, occupied: bool | None) -> str:
 def load_seats(conn: psycopg.Connection) -> list[SeatState]:
     rows = conn.execute(
         """
-        SELECT seat_no, zone, row_no, col_no, is_window, has_outlet,
+        SELECT seat_no, pos_x, pos_y, is_window, has_outlet,
                has_partition, enabled, occupied, observed_at
         FROM v_seat_availability
-        ORDER BY seat_no
+        ORDER BY seat_no::integer
         """
     ).fetchall()
     return [
         SeatState(
             seat_no=row["seat_no"],
-            zone=row["zone"],
-            row=row["row_no"],
-            col=row["col_no"],
+            x=row["pos_x"],
+            y=row["pos_y"],
             window=row["is_window"],
             outlet=row["has_outlet"],
             partition=row["has_partition"],

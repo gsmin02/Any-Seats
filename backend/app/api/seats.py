@@ -19,9 +19,8 @@ router = APIRouter(tags=["좌석"])
 
 class SeatView(BaseModel):
     seat_no: str
-    zone: str
-    row: int
-    col: int
+    x: int
+    y: int
     window: bool
     outlet: bool
     partition: bool
@@ -31,9 +30,8 @@ class SeatView(BaseModel):
     def of(cls, seat: SeatState) -> "SeatView":
         return cls(
             seat_no=seat.seat_no,
-            zone=seat.zone,
-            row=seat.row,
-            col=seat.col,
+            x=seat.x,
+            y=seat.y,
             window=seat.window,
             outlet=seat.outlet,
             partition=seat.partition,

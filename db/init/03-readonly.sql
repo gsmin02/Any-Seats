@@ -11,7 +11,7 @@ $$;
 
 -- 좌석 속성과 마지막으로 읽은 현황
 CREATE VIEW v_seat_availability AS
-SELECT s.seat_no, s.zone, s.row_no, s.col_no,
+SELECT s.seat_no, s.pos_x, s.pos_y,
        s.is_window, s.has_outlet, s.has_partition, s.enabled,
        st.occupied, st.observed_at
 FROM seats s

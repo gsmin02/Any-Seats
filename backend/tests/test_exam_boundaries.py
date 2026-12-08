@@ -27,7 +27,7 @@ def exam(api):
 def register_at(api, when):
     api.time.set(when)
     return api.client.post(
-        "/usages", json={"student_no": STUDENT, "name": "김자리", "seat_no": "A-01"}
+        "/usages", json={"student_no": STUDENT, "name": "김자리", "seat_no": "31"}
     )
 
 

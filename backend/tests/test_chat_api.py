@@ -14,10 +14,9 @@ from tests.support import kst
 STUDENT = {"X-Student-No": "2026000001"}
 NOW = kst(2026, 12, 2, 14, 0)
 SEAT = {
-    "seat_no": "A-01",
-    "zone": "A",
-    "row": 1,
-    "col": 1,
+    "seat_no": "31",
+    "x": 967,
+    "y": 1065,
     "window": True,
     "outlet": True,
     "partition": False,

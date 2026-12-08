@@ -18,7 +18,7 @@ NOW = kst(2026, 12, 2, 14, 0)
 
 
 def test_demo_questions_without_ollama(db, database_url):
-    set_seat_status(db, {"A-01", "A-07", "B-01"}, NOW)
+    set_seat_status(db, {"31", "32", "1"}, NOW)
     with reader_connection(db, database_url) as reader:
         info = reader.info
         reader_url = make_conninfo(database_url, user=info.user, password=info.password)
@@ -39,7 +39,7 @@ def test_demo_questions_without_ollama(db, database_url):
                 return response.json()
 
             first = ask("창가에 콘센트 있는 자리 찾아줘, 연장 규정도")
-            assert [seat["seat_no"] for seat in first["card"]["seats"]] == ["A-01", "A-07"]
+            assert [seat["seat_no"] for seat in first["card"]["seats"]] == ["31", "32"]
             assert first["citations"] == ["[문서 2 §3]"]
 
             assert "등록된 시험기간이 없어" in ask("오늘 몇 시까지 해?")["answer"]

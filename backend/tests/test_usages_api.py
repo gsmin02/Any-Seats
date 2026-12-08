@@ -5,7 +5,7 @@ from tests.support import kst, set_seat_status
 STUDENT_NO = "2026000001"
 
 
-def register(api, seat_no="A-01", **overrides):
+def register(api, seat_no="31", **overrides):
     payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": seat_no, **overrides}
     return api.client.post("/usages", json=payload)
 
@@ -29,7 +29,7 @@ def test_register_records_four_hour_usage(api):
         "server_now": "2026-12-02T14:00:00+09:00",
         "usage": {
             "id": 1,
-            "seat_no": "A-01",
+            "seat_no": "31",
             "status": "ACTIVE",
             "started_at": "2026-12-02T14:00:00+09:00",
             "ends_at": "2026-12-02T18:00:00+09:00",
@@ -75,7 +75,7 @@ def test_shortened_usage_is_explained_in_started_notification(api, db):
 
 def test_second_registration_while_active_is_rejected(api, db):
     register(api)
-    response = register(api, seat_no="B-01")
+    response = register(api, seat_no="1")
     assert response.status_code == 409
     body = response.json()
     assert body["code"] == "ACTIVE_USAGE_EXISTS"
@@ -87,13 +87,13 @@ def test_second_registration_while_active_is_rejected(api, db):
 def test_name_follows_last_accepted_registration(api, db):
     usage_id = register(api).json()["usage"]["id"]
     api.client.post(f"/usages/{usage_id}/return", headers={"X-Student-No": STUDENT_NO})
-    assert register(api, seat_no="B-01", name="김바뀜").status_code == 201
+    assert register(api, seat_no="1", name="김바뀜").status_code == 201
     assert db.execute("SELECT name FROM members").fetchone()["name"] == "김바뀜"
 
 
 def test_rejected_registration_keeps_member_name(api, db):
     register(api)
-    assert register(api, seat_no="B-01", name="김오타").status_code == 409
+    assert register(api, seat_no="1", name="김오타").status_code == 409
     assert db.execute("SELECT name FROM members").fetchone()["name"] == "김자리"
 
 
@@ -107,7 +107,7 @@ def test_rejected_registration_creates_no_member(api, db):
 def test_registration_after_previous_usage_expired_succeeds_without_tick(api, db):
     register(api)
     api.time.set(kst(2026, 12, 2, 18, 0))
-    assert register(api, seat_no="B-01").status_code == 201
+    assert register(api, seat_no="1").status_code == 201
     assert usage_row(db, 1) == {
         "status": "ENDED",
         "end_reason": "EXPIRED",
@@ -131,7 +131,7 @@ def test_unknown_seat_is_not_found(api):
 
 
 def test_disabled_seat_is_rejected(api, db):
-    db.execute("UPDATE seats SET enabled = false WHERE seat_no = 'A-01'")
+    db.execute("UPDATE seats SET enabled = false WHERE seat_no = '31'")
     response = register(api)
     assert response.status_code == 409
     assert response.json()["code"] == "SEAT_DISABLED"
@@ -156,7 +156,7 @@ def test_my_usage_is_null_before_registering(api):
 def test_my_usage_returns_active_usage(api):
     register(api)
     usage = my_usage(api)["usage"]
-    assert (usage["id"], usage["seat_no"], usage["status"]) == (1, "A-01", "ACTIVE")
+    assert (usage["id"], usage["seat_no"], usage["status"]) == (1, "31", "ACTIVE")
 
 
 def test_my_usage_shows_only_own_usage(api):
@@ -197,10 +197,10 @@ def test_my_usage_requires_student_no_header(api):
 
 def test_rejection_shows_existing_usage_and_how_to_register_again(api):
     register(api)
-    body = register(api, seat_no="B-01").json()
-    assert body["usage"] == {"id": 1, "seat_no": "A-01", "ends_at": "2026-12-02T18:00:00+09:00"}
+    body = register(api, seat_no="1").json()
+    assert body["usage"] == {"id": 1, "seat_no": "31", "ends_at": "2026-12-02T18:00:00+09:00"}
     assert body["message"] == (
-        "이미 A-01석 이용 기록이 있습니다(종료 18:00). "
+        "이미 31석 이용 기록이 있습니다(종료 18:00). "
         "학교 앱에서 반납 후 '반납 완료'를 누르고 다시 등록해 주세요."
     )
 
@@ -215,24 +215,24 @@ def test_registration_reports_shortened_end_before_closing(api):
 
 
 def test_seat_recorded_by_another_student_is_rejected_with_alternatives(api, db):
-    set_seat_status(db, {"A-07", "C-01", "B-01"}, kst(2026, 12, 2, 14, 0))
+    set_seat_status(db, {"32", "105", "1"}, kst(2026, 12, 2, 14, 0))
     assert register(api).status_code == 201
     response = register(api, student_no="2026000002")
     assert response.status_code == 409
     body = response.json()
     assert body["code"] == "SEAT_ALREADY_ASSIGNED"
-    # A-01은 창가·콘센트 좌석이므로 같은 속성의 빈자리부터 추천한다.
-    assert body["alternatives"] == ["A-07", "C-01"]
+    # 31번은 창가·콘센트 좌석이므로 같은 속성의 빈자리부터 추천한다.
+    assert body["alternatives"] == ["32", "105"]
     assert db.execute("SELECT count(*) AS n FROM members").fetchone()["n"] == 1
 
 
 def test_alternatives_skip_seats_other_students_recorded(api, db):
-    set_seat_status(db, {"A-07", "C-01", "B-01"}, kst(2026, 12, 2, 14, 0))
+    set_seat_status(db, {"32", "105", "1"}, kst(2026, 12, 2, 14, 0))
     assert register(api).status_code == 201
     # 센서에는 아직 빈자리지만 다른 학생이 이미 기록한 좌석
-    assert register(api, student_no="2026000003", seat_no="A-07").status_code == 201
+    assert register(api, student_no="2026000003", seat_no="32").status_code == 201
     body = register(api, student_no="2026000002").json()
-    assert body["alternatives"] == ["C-01"]
+    assert body["alternatives"] == ["105"]
 
 
 def test_seat_whose_previous_usage_expired_can_be_recorded_again(api):
@@ -245,4 +245,4 @@ def test_registering_the_same_seat_again_reports_own_usage(api):
     register(api)
     body = register(api).json()
     assert body["code"] == "ACTIVE_USAGE_EXISTS"
-    assert body["usage"]["seat_no"] == "A-01"
+    assert body["usage"]["seat_no"] == "31"

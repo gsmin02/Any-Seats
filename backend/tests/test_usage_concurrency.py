@@ -13,7 +13,7 @@ def register_all_at_once(api):
     barrier = threading.Barrier(REQUESTS)
 
     def register(i):
-        payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": f"A-{i + 1:02d}"}
+        payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": f"{i + 1}"}
         barrier.wait()
         return api.client.post("/usages", json=payload)
 
