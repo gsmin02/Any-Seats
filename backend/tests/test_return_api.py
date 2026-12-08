@@ -5,7 +5,7 @@ from tests.support import kst
 STUDENT_NO = "2026000001"
 
 
-def register(api, seat_no="A-01"):
+def register(api, seat_no="31"):
     payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": seat_no}
     response = api.client.post("/usages", json=payload)
     assert response.status_code == 201
@@ -39,7 +39,7 @@ def test_after_return_there_is_no_active_usage_and_a_new_one_can_start(api):
     give_back(api, usage_id)
     headers = {"X-Student-No": STUDENT_NO}
     assert api.client.get("/me/usage", headers=headers).json()["usage"] is None
-    assert register(api, seat_no="B-01") == usage_id + 1
+    assert register(api, seat_no="1") == usage_id + 1
 
 
 def test_returning_twice_is_rejected(api):

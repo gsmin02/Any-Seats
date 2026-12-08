@@ -14,10 +14,9 @@ from tests.support import kst
 STUDENT = {"X-Student-No": "2026000001"}
 NOW = kst(2026, 12, 2, 14, 0)
 SEAT = {
-    "seat_no": "A-01",
-    "zone": "A",
-    "row": 1,
-    "col": 1,
+    "seat_no": "31",
+    "x": 967,
+    "y": 1065,
     "window": True,
     "outlet": True,
     "partition": False,
@@ -178,6 +177,13 @@ def test_chat_binds_student_to_request_and_separates_history(api):
     history = api.client.app.state.chat.history
     assert history[STUDENT["X-Student-No"]][0]["content"] == body["message"]
     assert history[other["X-Student-No"]][0]["content"] == "다른 질문"
+
+
+def test_chat_names_my_seat_by_school_app_number(api):
+    usage = {"seat_no": "105", "ends_at": "2026-12-02T18:00:00+09:00"}
+    install_agent(api.client, "get_my_usage_status", {}, {"usage": usage}, "이용 기록 조회")
+    reply = api.client.post("/chat", headers=STUDENT, json={"message": "내 이용을 알려줘"}).json()
+    assert reply["answer"] == "자리있니에 기록된 이용 좌석은 105번입니다. 18:00에 끝납니다."
 
 
 def test_chat_rejects_missing_identity_and_blank_question(api):

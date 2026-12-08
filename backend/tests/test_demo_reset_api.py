@@ -18,9 +18,7 @@ def test_reset_clears_records_and_restores_real_clock(api, db):
         headers=ADMIN,
         json={"start_date": "2026-12-02", "end_date": "2026-12-04"},
     )
-    api.client.post(
-        "/usages", json={"student_no": "2026000001", "name": "김자리", "seat_no": "A-01"}
-    )
+    api.client.post("/usages", json={"student_no": "2026000001", "name": "김자리", "seat_no": "31"})
     api.client.post("/demo/clock", json={"advance_minutes": 30})
     api.client.app.state.chat.history["2026000001"] = [{"role": "user", "content": "안녕"}]
 
@@ -32,7 +30,7 @@ def test_reset_clears_records_and_restores_real_clock(api, db):
         assert db.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] == 0
     saved = db.execute("SELECT demo_clock_offset FROM library_settings").fetchone()
     assert saved["demo_clock_offset"] == timedelta(0)
-    assert db.execute("SELECT count(*) AS n FROM seats").fetchone()["n"] == 122
+    assert db.execute("SELECT count(*) AS n FROM seats").fetchone()["n"] == 190
     assert len(api.client.app.state.chat.history) == 0
     seats = api.client.get("/seats").json()
     assert seats["stale"] is False
@@ -42,7 +40,7 @@ def test_reset_clears_records_and_restores_real_clock(api, db):
 
 
 def test_ids_restart_after_reset(api):
-    body = {"student_no": "2026000001", "name": "김자리", "seat_no": "A-01"}
+    body = {"student_no": "2026000001", "name": "김자리", "seat_no": "31"}
     api.client.post("/usages", json=body)
     api.client.post("/demo/reset")
     assert api.client.post("/usages", json=body).json()["usage"]["id"] == 1

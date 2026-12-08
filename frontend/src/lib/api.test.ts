@@ -16,7 +16,7 @@ describe('api', () => {
     const fetchMock = respond(201, { server_now: '2026-12-02T14:00:00+09:00', usage: {} })
     vi.stubGlobal('fetch', fetchMock)
 
-    await api('/usages', { method: 'POST', studentNo: '2026000001', body: { seat_no: 'A-01' } })
+    await api('/usages', { method: 'POST', studentNo: '2026000001', body: { seat_no: '31' } })
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/usages')
@@ -25,7 +25,7 @@ describe('api', () => {
       'X-Student-No': '2026000001',
       'Content-Type': 'application/json',
     })
-    expect(init.body).toBe('{"seat_no":"A-01"}')
+    expect(init.body).toBe('{"seat_no":"31"}')
   })
 
   it('오류 응답의 code와 message를 ApiError로 돌려준다', async () => {

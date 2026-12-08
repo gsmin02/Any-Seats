@@ -26,7 +26,7 @@ export function HomePage() {
     <div className="grid gap-4">
       <section className="grid gap-4 rounded-2xl bg-brand-deep p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-sm font-medium text-white/80">1층 러닝랩</h1>
+          <h1 className="text-sm font-medium text-white/80">1층 아이리스 플랫폼</h1>
           {opening && (
             <div className="flex gap-1.5" aria-label="운영 상태">
               <span
@@ -92,13 +92,13 @@ export function HomePage() {
           <Link
             to="/me"
             className="-mx-2 flex min-h-14 items-center gap-3 rounded-xl px-2 transition-colors hover:bg-secondary"
-            aria-label={`${usage.seat_no}석 이용 중, 남은 시간 ${formatRemaining(Date.parse(usage.ends_at) - now)}`}
+            aria-label={`${usage.seat_no}번 이용 중, 남은 시간 ${formatRemaining(Date.parse(usage.ends_at) - now)}`}
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
               <Armchair className="size-5" aria-hidden />
             </span>
             <span className="grid flex-1">
-              <span className="font-semibold">{usage.seat_no}석</span>
+              <span className="font-semibold">{usage.seat_no}번</span>
               <span className="text-xs text-muted-foreground">{formatClosing(usage.ends_at, now)} 종료 예정</span>
             </span>
             <strong className="text-xl tabular-nums text-primary">{formatRemaining(Date.parse(usage.ends_at) - now)}</strong>

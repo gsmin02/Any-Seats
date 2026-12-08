@@ -6,7 +6,7 @@ STUDENT_NO = "2026000001"
 HEADERS = {"X-Student-No": STUDENT_NO}
 
 
-def register(api, seat_no="A-01"):
+def register(api, seat_no="31"):
     payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": seat_no}
     response = api.client.post("/usages", json=payload)
     assert response.status_code == 201
@@ -31,7 +31,7 @@ def test_registration_leaves_one_unread_notification(api):
     [item] = body["notifications"]
     assert item["kind"] == "usage_started"
     assert item["title"] == "배정 완료를 기록했습니다"
-    assert "18:00" in item["body"]
+    assert item["body"].startswith("31번 · 18:00까지 이용")
     assert item["created_at"] == "2026-12-02T14:00:00+09:00"
     assert (item["reference_at"], item["read_at"], item["valid"]) == (None, None, True)
 
@@ -133,7 +133,7 @@ def test_others_notification_cannot_be_marked_as_read(api, db):
     other = {"X-Student-No": "2026000002"}
     # 기록이 없는 학번과 다른 기록이 있는 학번 모두 남의 알림을 읽음 처리할 수 없다.
     assert api.client.patch("/me/notifications/1/read", headers=other).status_code == 404
-    payload = {"student_no": "2026000002", "name": "이좌석", "seat_no": "B-01"}
+    payload = {"student_no": "2026000002", "name": "이좌석", "seat_no": "1"}
     assert api.client.post("/usages", json=payload).status_code == 201
     response = api.client.patch("/me/notifications/1/read", headers=other)
     assert response.status_code == 404

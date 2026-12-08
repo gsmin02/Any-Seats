@@ -54,7 +54,7 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
       const result = await register.mutateAsync({ ...identity, seatNo: seat.seat_no })
       if (!student) {
         saveStudent(identity)
-        toast.success(`${seat.seat_no}석 배정을 기록했습니다`, { description: `${formatDayTime(result.usage.ends_at)} 종료 예정` })
+        toast.success(`${seat.seat_no}번 배정을 기록했습니다`, { description: `${formatDayTime(result.usage.ends_at)} 종료 예정` })
       }
       onClose()
     } catch (requestError) {
@@ -72,7 +72,7 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
     <Sheet open onOpenChange={(open) => { if (!open && !register.isPending) onClose() }}>
       <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-[430px] overflow-y-auto rounded-t-2xl">
         <SheetHeader>
-          <SheetTitle>{seat.seat_no}석</SheetTitle>
+          <SheetTitle>{seat.seat_no}번</SheetTitle>
           <SheetDescription>학교 앱에서 배정한 뒤 ‘배정 완료’를 눌러 주세요.</SheetDescription>
         </SheetHeader>
         <form className="grid gap-4 px-4 pb-6" onSubmit={(event) => void submit(event)}>
@@ -117,7 +117,7 @@ export function AssignmentSheet({ seat: initialSeat, onClose }: { seat: Seat; on
             </div>
           )}
           <p id="school-app-guidance" hidden={!showSchoolApp} className="rounded-lg bg-secondary p-3 text-sm">
-            헤이영 캠퍼스 또는 인덕대학교도서관 앱에서 {seat.seat_no}석을 배정해 주세요.
+            헤이영 캠퍼스 또는 인덕대학교도서관 앱에서 {seat.seat_no}번 좌석을 배정해 주세요.
           </p>
           <div className="grid grid-cols-[2fr_3fr] gap-2">
             <Button
@@ -151,7 +151,7 @@ function SeatChoices({ seats, all, onPick }: { seats?: string[]; all?: Seat[]; o
     <div className="flex flex-wrap gap-2" role="group" aria-label="다른 빈자리">
       {choices.map((candidate) => (
         <Button key={candidate.seat_no} type="button" variant="outline" className="h-11 bg-card" onClick={() => onPick(candidate)}>
-          <Armchair aria-hidden />{candidate.seat_no}석으로 바꾸기
+          <Armchair aria-hidden />{candidate.seat_no}번으로 바꾸기
         </Button>
       ))}
     </div>

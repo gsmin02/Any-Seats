@@ -64,9 +64,11 @@
 좌석 하나는 아래 모양입니다. `status`는 `available`(빈자리), `occupied`(사용 중), `unknown`(현황 없음), `disabled`(사용 중지) 가운데 하나입니다.
 
 ```json
-{"seat_no": "A-01", "zone": "A", "row": 1, "col": 1,
+{"seat_no": "105", "x": 1366, "y": 41,
  "window": true, "outlet": true, "partition": false, "status": "available"}
 ```
+
+`seat_no`는 학교 앱과 같은 좌석 번호이고 화면에는 '105번'처럼 씁니다. `x`·`y`는 학교 앱 배치도에서 잰 좌석 중심 좌표(px)입니다([ADR 0039](adr/0039-real-seat-map.md)).
 
 좌석 응답에는 현황 갱신 정보가 함께 들어갑니다([ADR 0005](adr/0005-seat-status-adapter.md)).
 
@@ -77,13 +79,13 @@
 
 ### GET /seats
 
-배치도입니다. 좌석 122석 전체와 잔여석 요약을 돌려줍니다. 좌석 수는 1층 러닝랩의 공식 좌석 수이고,
-존(A~C)과 창가·콘센트·칸막이 속성은 시연용 가상 배치입니다([ADR 0037](adr/0037-induk-library-official-standards.md)).
+배치도입니다. 좌석 190석 전체와 잔여석 요약을 돌려줍니다. 좌석과 속성은 학교 앱 1층 배치도 기준(2026-12-08 확인)입니다.
+창가는 32석, 콘센트는 전 좌석이고 칸막이 좌석은 없습니다. 좌석 현황은 시연용 모의 데이터입니다.
 
 | 필드 | 설명 |
 | --- | --- |
 | `summary` | `total`, `available`, `available_window`, `available_outlet`, `available_partition` |
-| `seats` | 좌석 번호 순 전체 좌석 |
+| `seats` | 좌석 번호(숫자) 순 전체 좌석 |
 
 ### GET /seats/available
 
@@ -107,7 +109,7 @@
 
 ```json
 {
-  "id": 1, "seat_no": "A-01", "status": "ACTIVE",
+  "id": 1, "seat_no": "105", "status": "ACTIVE",
   "started_at": "2026-12-02T14:00:00+09:00",
   "ends_at": "2026-12-02T18:00:00+09:00",
   "checkin_deadline": "2026-12-02T14:20:00+09:00",
@@ -121,7 +123,7 @@
 
 ### POST /usages — '배정 완료'
 
-본문 `{"student_no": "2026000001", "name": "김자리", "seat_no": "A-01"}`. 성공하면 201과 `{server_now, usage, shortened}`를 돌려주고 '배정 완료' 알림을 남깁니다. `shortened`는 첫 폐관 때문에 4시간보다 짧게 기록했는지입니다.
+본문 `{"student_no": "2026000001", "name": "김자리", "seat_no": "105"}`. 성공하면 201과 `{server_now, usage, shortened}`를 돌려주고 '배정 완료' 알림을 남깁니다. `shortened`는 첫 폐관 때문에 4시간보다 짧게 기록했는지입니다.
 
 - 1회 4시간이고, 첫 폐관까지 4시간이 안 남으면 폐관 시각까지로 줄입니다(14:00 → 18:00, 19:30 → 22:00).
 - 학번의 회원이 없으면 만들고, 이름은 마지막 입력으로 바꿉니다. 거절된 요청은 회원을 바꾸지 않습니다.
@@ -163,7 +165,7 @@
 {
   "id": 2, "kind": "checkin_reminder",
   "title": "학교 앱에서 입실 확인을 해 주세요",
-  "body": "A-01석 · 14:20까지 학교 앱에서 입실 확인해 주세요. ...",
+  "body": "105번 · 14:20까지 학교 앱에서 입실 확인해 주세요. ...",
   "reference_at": "2026-12-02T14:20:00+09:00",
   "created_at": "2026-12-02T14:10:00+09:00",
   "read_at": null, "valid": true

@@ -63,26 +63,26 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   const conversation = page.getByRole('list', { name: '대화' })
   await expect(conversation.getByText(/\[문서 2 §3\]/)).toBeVisible()
   const cards = conversation.getByRole('list', { name: '추천 좌석' })
-  const firstSeat = cards.getByRole('button', { name: /석 배정 완료 안내$/ }).first()
-  const seatNo = (await firstSeat.getAttribute('aria-label'))!.split('석')[0]
+  const firstSeat = cards.getByRole('button', { name: /번 배정 완료 안내$/ }).first()
+  const seatNo = (await firstSeat.getAttribute('aria-label'))!.split('번')[0]
   await shot(page, '01-recommendation')
   await firstSeat.click()
-  await page.getByRole('dialog', { name: `${seatNo}석` }).getByRole('button', { name: '배정 완료' }).click()
+  await page.getByRole('dialog', { name: `${seatNo}번` }).getByRole('button', { name: '배정 완료' }).click()
   await expect(page.getByText('배정 완료를 기록했습니다')).toBeVisible()
   await expect(page.getByRole('button', { name: /^알림, 읽지 않음 1건$/ })).toBeVisible()
   await shot(page, '02-assigned')
 
   // 1:00~2:00 다시 '배정 완료' → 409 안내
   await firstSeat.click()
-  const again = page.getByRole('dialog', { name: `${seatNo}석` })
+  const again = page.getByRole('dialog', { name: `${seatNo}번` })
   await again.getByRole('button', { name: '배정 완료' }).click()
-  await expect(again.getByRole('alert')).toContainText(`이미 ${seatNo}석 이용 기록이 있습니다`)
+  await expect(again.getByRole('alert')).toContainText(`이미 ${seatNo}번 좌석 이용 기록이 있습니다`)
   await expect(again.getByRole('link', { name: '내 이용에서 확인' })).toBeVisible()
   await shot(page, '03-already-recorded')
   await closeSheet(page)
 
   await tab(page, '내 이용')
-  await expect(page.getByRole('heading', { name: `${seatNo}석` })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `${seatNo}번` })).toBeVisible()
   await expect(page.getByText(/^[34]:\d\d:\d\d$/)).toBeVisible()
 
   // 시연 시계 +10분 → 입실 확인 알림
@@ -136,3 +136,29 @@ test('3분 데모: 챗봇 추천부터 시험기간 전환과 반납까지', asy
   await expect(page.getByText('이용 중인 좌석이 없습니다.')).toBeVisible()
   await shot(page, '10-returned')
 })
+
+test('배치도: 학교 앱 번호 190석과 창가 조건', async ({ page, request }) => {
+  await prepare(request)
+  await page.goto('/map')
+  await expect(page.getByText(/^빈자리\s+\d+\s+\/\s*전체 190석$/)).toBeVisible()
+  await expect(page.getByText('전 좌석 콘센트')).toBeVisible()
+  await expect(page.getByRole('group', { name: '좌석 조건' }).getByRole('button')).toHaveText(['창가'])
+
+  const map = page.getByRole('region', { name: '좌석 배치' })
+  await expect(map.getByRole('button')).toHaveCount(190)
+  // 좌석 배치도는 화면보다 넓어 상자 안에서만 스크롤하고, 페이지는 가로로 넘치지 않는다.
+  expect(await map.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  expect(await page.locator('html').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+
+  await page.getByRole('button', { name: '창가', exact: true }).click()
+  const quick = page.getByRole('region', { name: '조건에 맞는 빈자리' })
+  const first = quick.getByRole('button').first()
+  const seatNo = (await first.textContent())!.replace('번', '')
+  expect([...range(31, 48), ...range(99, 112)]).toContain(Number(seatNo))
+  await map.getByRole('button', { name: `${seatNo}번 창가 빈자리` }).click()
+  await expect(page.getByRole('dialog', { name: `${seatNo}번` })).toBeVisible()
+})
+
+function range(from: number, to: number) {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i)
+}

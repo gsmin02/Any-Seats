@@ -6,7 +6,7 @@ STUDENT_NO = "2026000001"
 
 
 def register(api):
-    payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": "A-01"}
+    payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": "31"}
     response = api.client.post("/usages", json=payload)
     assert response.status_code == 201
     return response.json()["usage"]["id"]

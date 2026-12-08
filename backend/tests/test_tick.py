@@ -14,7 +14,7 @@ STUDENT_NO = "2026000001"
 HEADERS = {"X-Student-No": STUDENT_NO}
 
 
-def register(api, seat_no="A-01"):
+def register(api, seat_no="31"):
     payload = {"student_no": STUDENT_NO, "name": "김자리", "seat_no": seat_no}
     response = api.client.post("/usages", json=payload)
     assert response.status_code == 201
@@ -38,7 +38,7 @@ def test_checkin_reminder_is_sent_ten_minutes_after_registration(api, db):
     [reminder] = reminders(db, "checkin_reminder")
     assert reminder["event_key"] == f"usage:{usage_id}:checkin_reminder"
     assert reminder["reference_at"] == kst(2026, 12, 2, 14, 20)
-    assert "14:20" in reminder["body"]
+    assert reminder["body"].startswith("31번 · 14:20까지")
     assert "반납 완료" in reminder["body"]
 
 
@@ -83,12 +83,10 @@ def test_extension_brings_a_new_end_reminder_for_the_new_end(api, db):
 
 
 def test_tick_ends_due_usages_as_expired_or_closed(api, db):
-    register(api, seat_no="A-01")
+    register(api, seat_no="31")
     assert api.tick_at(kst(2026, 12, 2, 18, 0)).ended == 1
     api.time.set(kst(2026, 12, 2, 19, 30))
-    api.client.post(
-        "/usages", json={"student_no": "2026000002", "name": "이좌석", "seat_no": "B-01"}
-    )
+    api.client.post("/usages", json={"student_no": "2026000002", "name": "이좌석", "seat_no": "1"})
     assert api.tick_at(kst(2026, 12, 2, 22, 0)).ended == 1
     rows = db.execute("SELECT end_reason, ended_at FROM usages ORDER BY id").fetchall()
     assert rows == [

@@ -223,7 +223,7 @@ function ExamPeriodSection({ token, onInvalidToken }: { token: string; onInvalid
 function SeatStatusSection() {
   const seats = useSeats()
   const data = seats.data
-  const zones = data ? [...new Set(data.seats.map((seat) => seat.zone))] : []
+  const count = (status: string) => data?.seats.filter((seat) => seat.status === status).length ?? 0
 
   return (
     <section className="grid gap-3 rounded-2xl border bg-card p-5" aria-labelledby="seat-status-title">
@@ -246,23 +246,17 @@ function SeatStatusSection() {
             </p>
           )}
           <table className="w-full text-sm">
-            <caption className="sr-only">존별 빈자리</caption>
+            <caption className="sr-only">상태별 좌석 수</caption>
             <thead className="text-left text-xs text-muted-foreground">
-              <tr><th scope="col" className="py-1 font-medium">존</th><th scope="col" className="font-medium">빈자리</th><th scope="col" className="font-medium">이용 중</th><th scope="col" className="font-medium">전체</th></tr>
+              <tr><th scope="col" className="py-1 font-medium">빈자리</th><th scope="col" className="font-medium">이용 중</th><th scope="col" className="font-medium">사용 중지</th><th scope="col" className="font-medium">전체</th></tr>
             </thead>
             <tbody className="tabular-nums">
-              {zones.map((zone) => {
-                const zoneSeats = data.seats.filter((seat) => seat.zone === zone)
-                const count = (status: string) => zoneSeats.filter((seat) => seat.status === status).length
-                return (
-                  <tr key={zone} className="border-t">
-                    <th scope="row" className="py-2 text-left font-semibold">{zone}존</th>
-                    <td>{count('available')}</td>
-                    <td>{count('occupied')}</td>
-                    <td>{zoneSeats.length}</td>
-                  </tr>
-                )
-              })}
+              <tr className="border-t">
+                <td className="py-2">{count('available')}</td>
+                <td>{count('occupied')}</td>
+                <td>{count('disabled')}</td>
+                <td>{data.seats.length}</td>
+              </tr>
             </tbody>
           </table>
           <Button asChild variant="outline" className="h-11 justify-self-start">

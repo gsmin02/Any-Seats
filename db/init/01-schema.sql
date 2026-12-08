@@ -28,18 +28,17 @@ CREATE TABLE members (
     created_at timestamptz NOT NULL
 );
 
--- 시연용 가상 배치 A~C존(ADR 0005).
+-- 학교 앱 1층 좌석 배치도의 좌석(ADR 0039). 번호는 학교 앱과 같고, pos_x·pos_y는 배치도의 좌석 중심(px)이다.
 CREATE TABLE seats (
     id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    seat_no       text     NOT NULL UNIQUE,
-    zone          text     NOT NULL CHECK (zone IN ('A', 'B', 'C')),
-    row_no        smallint NOT NULL CHECK (row_no > 0),
-    col_no        smallint NOT NULL CHECK (col_no > 0),
+    seat_no       text     NOT NULL UNIQUE CHECK (seat_no ~ '^[1-9][0-9]*$'),
+    pos_x         smallint NOT NULL CHECK (pos_x >= 0),
+    pos_y         smallint NOT NULL CHECK (pos_y >= 0),
     is_window     boolean  NOT NULL DEFAULT false,
     has_outlet    boolean  NOT NULL DEFAULT false,
     has_partition boolean  NOT NULL DEFAULT false,
     enabled       boolean  NOT NULL DEFAULT true,
-    UNIQUE (zone, row_no, col_no)
+    UNIQUE (pos_x, pos_y)
 );
 
 -- 학교 시스템에서 읽은 좌석 현황과 갱신 시각(ADR 0005).

@@ -1,6 +1,6 @@
 # 0032. 시연 도구: 데이터 초기화와 화면 배치
 
-- 상태: 채택됨. 남기는 좌석 수는 [0037](0037-induk-library-official-standards.md)에서 122석으로 개정
+- 상태: 채택됨. 남기는 좌석 수는 [0037](0037-induk-library-official-standards.md)에서 122석으로, [0039](0039-real-seat-map.md)에서 190석으로 개정
 - 날짜: 2026-12-05
 - 출처: STEP 3 작업자 결정. [0026](0026-demo-clock-api.md)의 시연 시계와 [0015](0015-api-contract.md)의 POST /demo/reset을 화면까지 연결하면서 정한 세부입니다.
 

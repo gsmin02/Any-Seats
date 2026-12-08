@@ -16,7 +16,7 @@ def add_period(api, **body) -> dict:
 def register_at(api, when) -> dict:
     api.time.set(when)
     response = api.client.post(
-        "/usages", json={"student_no": STUDENT, "name": "김자리", "seat_no": "A-01"}
+        "/usages", json={"student_no": STUDENT, "name": "김자리", "seat_no": "31"}
     )
     assert response.status_code == 201, response.json()
     return response.json()["usage"]

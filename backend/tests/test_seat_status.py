@@ -48,7 +48,7 @@ def test_refresh_stores_status_of_all_seats_with_observed_time(db, database_url)
         "SELECT count(*) AS n, min(observed_at) AS a, max(observed_at) AS b FROM seat_status"
     )
     stats = row.fetchone()
-    assert (stats["n"], stats["a"], stats["b"]) == (122, T, T)
+    assert (stats["n"], stats["a"], stats["b"]) == (190, T, T)
 
 
 class StaticProvider:
@@ -65,7 +65,7 @@ def test_refresh_clears_status_of_seats_the_provider_did_not_report(db, database
     seat_nos = [row["seat_no"] for row in db.execute("SELECT seat_no FROM seats")]
     with open_pool(database_url) as pool:
         refresh_seat_status(pool, StaticProvider(dict.fromkeys(seat_nos, False)), T)
-        partial = {seat_no: False for seat_no in seat_nos if seat_no != "A-01"}
+        partial = {seat_no: False for seat_no in seat_nos if seat_no != "31"}
         refresh_seat_status(pool, StaticProvider(partial), T + timedelta(seconds=30))
     missing = db.execute(
         """
@@ -73,7 +73,7 @@ def test_refresh_clears_status_of_seats_the_provider_did_not_report(db, database
         WHERE st.seat_id IS NULL
         """
     ).fetchall()
-    assert [row["seat_no"] for row in missing] == ["A-01"]
+    assert [row["seat_no"] for row in missing] == ["31"]
 
 
 def test_mock_status_is_fixed_for_same_time(db, database_url):
@@ -127,10 +127,10 @@ def test_app_refreshes_seat_status_on_startup(db, database_url):
     with TestClient(create_app(settings, clock)):
         for _ in range(50):
             count = db.execute("SELECT count(*) AS n FROM seat_status").fetchone()["n"]
-            if count == 122:
+            if count == 190:
                 break
             time.sleep(0.05)
-    assert count == 122
+    assert count == 190
 
 
 def test_periodic_job_keeps_running_after_a_failure():
