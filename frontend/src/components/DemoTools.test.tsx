@@ -15,7 +15,7 @@ describe('시연 도구', () => {
   it('DEMO_MODE가 아니면 시연 모드 표시를 그리지 않는다', async () => {
     stubApi({ 'GET /health': { body: { ...HEALTH, demo_mode: false } } })
     renderApp()
-    await screen.findByText('1층 러닝랩')
+    await screen.findByText('1층 아이리스 플랫폼')
     expect(screen.queryByRole('button', { name: /시연 도구 열기/ })).not.toBeInTheDocument()
   })
 

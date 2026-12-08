@@ -107,7 +107,7 @@ export function DemoTools() {
       </div>
       {usage ? (
         <p className="text-xs text-muted-foreground">
-          {usage.seat_no}석 종료 {formatHm(usage.ends_at)} 기준
+          {usage.seat_no}번 종료 {formatHm(usage.ends_at)} 기준
         </p>
       ) : (
         <p className="text-xs text-muted-foreground">이용 중일 때 쓸 수 있습니다.</p>

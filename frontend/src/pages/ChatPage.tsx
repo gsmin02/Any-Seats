@@ -128,10 +128,10 @@ function Conversation({ studentNo }: { studentNo: string }) {
                     {reply.card.seats.map((seat) => (
                       <li key={seat.seat_no} className="flex items-center justify-between gap-2 rounded-xl bg-secondary p-2.5">
                         <div>
-                          <p className="flex items-center gap-1.5 text-sm font-semibold"><Armchair className="size-4" aria-hidden />{seat.seat_no}석</p>
+                          <p className="flex items-center gap-1.5 text-sm font-semibold"><Armchair className="size-4" aria-hidden />{seat.seat_no}번</p>
                           <p className="mt-1 text-xs text-muted-foreground">{SEAT_ATTRIBUTES.filter(({ key }) => seat[key]).map(({ label }) => label).join(' · ')}</p>
                         </div>
-                        <Button variant="outline" className="h-11 bg-card" aria-label={`${seat.seat_no}석 배정 완료 안내`} onClick={() => setSelected(seat)}>배정 완료</Button>
+                        <Button variant="outline" className="h-11 bg-card" aria-label={`${seat.seat_no}번 배정 완료 안내`} onClick={() => setSelected(seat)}>배정 완료</Button>
                       </li>
                     ))}
                   </ul>

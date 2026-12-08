@@ -62,7 +62,7 @@ export function MyUsagePage() {
       ) : (
         <section className="grid gap-4 rounded-2xl border bg-card p-5" aria-labelledby="my-seat-title">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="my-seat-title" className="text-xl font-bold">{usage.seat_no}석</h2>
+            <h2 id="my-seat-title" className="text-xl font-bold">{usage.seat_no}번</h2>
             <Badge className="h-6 px-2.5">이용 중</Badge>
           </div>
           <div className="grid justify-items-center gap-1 rounded-xl bg-secondary py-5">

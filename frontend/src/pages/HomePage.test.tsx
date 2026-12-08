@@ -53,9 +53,8 @@ describe('HomePage 운영 모드 배지', () => {
 
 const seat = (seat_no: string, status: string) => ({
   seat_no,
-  zone: seat_no[0],
-  row: 1,
-  col: Number(seat_no.slice(2)),
+  x: Number(seat_no) * 45,
+  y: 758,
   window: false,
   outlet: false,
   partition: false,
@@ -67,7 +66,7 @@ const SEATS = {
   status_updated_at: '2026-12-02T13:59:40+09:00',
   stale: false,
   summary: { total: 4, available: 1, available_window: 0, available_outlet: 0, available_partition: 0 },
-  seats: [seat('A-01', 'available'), seat('A-02', 'occupied'), seat('B-01', 'occupied'), seat('B-02', 'disabled')],
+  seats: [seat('1', 'available'), seat('2', 'occupied'), seat('3', 'occupied'), seat('4', 'disabled')],
 }
 
 describe('HomePage 잔여석과 내 이용', () => {
@@ -100,7 +99,7 @@ describe('HomePage 잔여석과 내 이용', () => {
           server_now: SERVER_NOW,
           usage: {
             id: 1,
-            seat_no: 'A-01',
+            seat_no: '105',
             status: 'ACTIVE',
             started_at: SERVER_NOW,
             ends_at: '2026-12-02T18:00:00+09:00',
@@ -113,7 +112,7 @@ describe('HomePage 잔여석과 내 이용', () => {
       },
     })
     renderApp()
-    const row = await screen.findByRole('link', { name: /^A-01석 이용 중, 남은 시간 \d:\d\d:\d\d$/ })
+    const row = await screen.findByRole('link', { name: /^105번 이용 중, 남은 시간 \d:\d\d:\d\d$/ })
     expect(row).toHaveAttribute('href', '/me')
     expect(within(row).getByText('18:00 종료 예정')).toBeInTheDocument()
   })

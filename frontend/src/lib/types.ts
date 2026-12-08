@@ -3,10 +3,11 @@
 export type SeatStatus = 'available' | 'occupied' | 'unknown' | 'disabled'
 
 export interface Seat {
+  /** 학교 앱과 같은 좌석 번호. 화면에는 '105번'처럼 쓴다. */
   seat_no: string
-  zone: string
-  row: number
-  col: number
+  /** 학교 앱 배치도의 좌석 중심 좌표(px) */
+  x: number
+  y: number
   window: boolean
   outlet: boolean
   partition: boolean
